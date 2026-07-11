@@ -29,7 +29,6 @@ public final class MultiblockStructure {
             controller.clearStructure();
             return false;
         }
-        form(level, center);
         controller.bindStructure(center);
         CONTROLLERS.computeIfAbsent(level, ignored -> new HashMap<>()).put(center.immutable(), controller);
         return true;

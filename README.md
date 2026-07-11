@@ -38,7 +38,7 @@ Normal weapons, tools, bows, shields, food, construction blocks, and technical m
 ## Quick Start
 
 1. Build a hollow `3x3x3` containment shell: 20 containment frames on edges and corners, five flux emitters at face centres, and one observation glass at the remaining face centre. Leave the centre empty.
-2. Place the **Anti-Magick Field Controller** directly outside the observation glass, facing it. The placing player owns it.
+2. Place the **Anti-Magick Field Controller** one block below and one block outside the observation glass, facing the structure. The placing player owns it.
 3. Supply Forge Energy, open the controller, set the radius and individual profiles, then start the field.
 4. To extend coverage, use a **Network Linker** on a completed owned controller and then on a powered relay. The relay stores that radius and profile selection, so it remains active from its own power even while the controller chunk is unloaded. Changes made to a loaded controller are synchronized to its loaded relays.
 

@@ -22,9 +22,9 @@ public final class MultiblockStructure {
     }
 
     public static boolean attachController(ServerLevel level, GeneratorBlockEntity controller) {
-        Direction facing = controller.facing();
-        BlockPos glassPos = controller.getBlockPos().relative(facing);
-        BlockPos center = glassPos.relative(facing);
+        Direction inward = controller.facing();
+        BlockPos glassPos = controller.getBlockPos().above().relative(inward);
+        BlockPos center = glassPos.relative(inward);
         if (!isComplete(level, center) || !level.getBlockState(glassPos).is(ModBlocks.OBSERVATION_GLASS.get())) {
             controller.clearStructure();
             return false;
@@ -59,7 +59,10 @@ public final class MultiblockStructure {
             BlockState state = level.getBlockState(center.offset(x, y, z));
             int nonZero = (x == 0 ? 0 : 1) + (y == 0 ? 0 : 1) + (z == 0 ? 0 : 1);
             if (nonZero == 1) {
-                if (state.is(ModBlocks.OBSERVATION_GLASS.get())) glassCount++;
+                if (state.is(ModBlocks.OBSERVATION_GLASS.get())) {
+                    if (y != 0) return false;
+                    glassCount++;
+                }
                 else if (!state.is(ModBlocks.FLUX_EMITTER.get())) return false;
             } else if (!state.is(ModBlocks.CONTAINMENT_FRAME.get())) return false;
         }
@@ -69,15 +72,24 @@ public final class MultiblockStructure {
     private static void form(ServerLevel level, BlockPos center) {
         forEachShellPos(center, pos -> {
             BlockState state = level.getBlockState(pos);
+            int dx = pos.getX() - center.getX();
+            int dy = pos.getY() - center.getY();
+            int dz = pos.getZ() - center.getZ();
+            if ((dx == 0 ? 0 : 1) + (dy == 0 ? 0 : 1) + (dz == 0 ? 0 : 1) == 1 && state.is(ModBlocks.FLUX_EMITTER.get())) {
+                Direction towardCenter = Direction.getNearest(-dx, -dy, -dz);
+                if (state.getValue(FluxEmitterBlock.FACING) != towardCenter) state = state.setValue(FluxEmitterBlock.FACING, towardCenter);
+            }
             if (state.hasProperty(ModBlockProperties.FORMED) && !state.getValue(ModBlockProperties.FORMED)) {
                 level.setBlock(pos, state.setValue(ModBlockProperties.FORMED, true), 3);
+            } else if (state.is(ModBlocks.FLUX_EMITTER.get())) {
+                level.setBlock(pos, state, 3);
             }
         });
         for (Direction direction : Direction.values()) {
             BlockPos glass = center.relative(direction);
             if (level.getBlockState(glass).is(ModBlocks.OBSERVATION_GLASS.get())
-                    && level.getBlockEntity(glass.relative(direction)) instanceof GeneratorBlockEntity controller
-                    && controller.facing() == direction) {
+                    && level.getBlockEntity(glass.relative(direction).below()) instanceof GeneratorBlockEntity controller
+                    && controller.facing() == direction.getOpposite()) {
                 attachController(level, controller);
             }
         }

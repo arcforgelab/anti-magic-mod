@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "front": "antimagick:block/generator_front",
+    "front": "antimagick:block/controller_front",
     "side": "antimagick:block/generator_side",
-    "particle": "antimagick:block/generator_front"
+    "particle": "antimagick:block/controller_front"
   },
   "elements": [
     {

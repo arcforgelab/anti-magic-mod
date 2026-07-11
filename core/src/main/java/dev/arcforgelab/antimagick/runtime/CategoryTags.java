@@ -18,6 +18,7 @@ final class CategoryTags {
     static final TagKey<EntityType<?>> SUPERNATURAL_SPAWNING_ENTITIES = entity("supernatural_spawning");
     static final TagKey<EntityType<?>> ILLAGER_MAGIC = entity("illager_magic");
     static final TagKey<EntityType<?>> WORLD_TRANSMUTATIONS = entity("world_transmutations");
+    static final TagKey<EntityType<?>> LIGHTNING_TRANSMUTATIONS = entity("lightning_transmutations");
     static final TagKey<MobEffect> ANOMALOUS_EFFECTS = TagKey.create(Registries.MOB_EFFECT, id("anomalous_effects"));
     private static TagKey<Item> item(String path) { return TagKey.create(Registries.ITEM, id(path)); }
     private static TagKey<EntityType<?>> entity(String path) { return TagKey.create(Registries.ENTITY_TYPE, id(path)); }

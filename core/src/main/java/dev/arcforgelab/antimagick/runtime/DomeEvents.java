@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
@@ -31,6 +32,7 @@ public final class DomeEvents {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityConversion);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEffectApplicable);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onStruckByLightning);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onUseTotem);
     }
 
@@ -99,6 +101,11 @@ public final class DomeEvents {
                 && SuppressionService.isProfileActive(event.getEntity(), CoreProfiles.ANOMALOUS_EFFECTS)) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
+    }
+
+    private static void onStruckByLightning(EntityStruckByLightningEvent event) {
+        Entity entity = event.getEntity();
+        if (entity.getType().is(CategoryTags.LIGHTNING_TRANSMUTATIONS) && SuppressionService.isProfileActive(entity, CoreProfiles.WORLD_TRANSMUTATIONS)) event.setCanceled(true);
     }
 
     private static void onUseTotem(LivingUseTotemEvent event) {

@@ -70,6 +70,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     }
 
     private void buildWindowWidgets(AppWindow window) {
+        if (window.z != zCounter) return;
         int x = leftPos + window.x;
         int y = topPos + window.y;
         switch (window.app) {
@@ -77,7 +78,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 // All controls are rendered and hit-tested with their window, not separate Minecraft buttons.
             }
             case CONSOLE -> {
-                editor = new MultiLineEditBox(font, x + 8, y + 26, window.width - 16, window.height - 54, Component.empty(), text("script_editor"));
+                editor = new ConsoleEditor(font, x + 8, y + 26, window.width - 16, window.height - 54, Component.empty(), text("script_editor"));
                 editor.setCharacterLimit(4096);
                 editor.setValue(consoleDirty ? consoleDraft : script());
                 editor.setValueListener(value -> { consoleDraft = value; consoleDirty = true; });
@@ -344,6 +345,8 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         PanelSnapshotPayload snapshot = PanelClientState.snapshot();
         String message = snapshot == null ? "Waiting for controller" : snapshot.scriptError().isEmpty() ? "Runs once per second" : snapshot.scriptError();
         graphics.drawString(font, Component.literal(message), x + 8, y + window.height - 20, snapshot != null && !snapshot.scriptError().isEmpty() ? 0xFFB82E2E : 0xFF168A25, false);
+        String counter = consoleDraft.length() + " / 4096";
+        graphics.drawString(font, counter, x + window.width - 8 - font.width(counter), y + window.height - 20, 0xFF526A82, false);
         renderControl(graphics, x + window.width - 66, y + window.height - 23, 58, 16, text("save"), false);
     }
 
@@ -432,6 +435,17 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             this.y = y;
             this.width = width;
             this.height = height;
+        }
+    }
+
+    private static final class ConsoleEditor extends MultiLineEditBox {
+        private ConsoleEditor(net.minecraft.client.gui.Font font, int x, int y, int width, int height, Component placeholder, Component narration) {
+            super(font, x, y, width, height, placeholder, narration);
+        }
+
+        @Override
+        protected void renderDecorations(GuiGraphics graphics) {
+            // The parent draws its character limit below the widget, outside the window frame.
         }
     }
 }

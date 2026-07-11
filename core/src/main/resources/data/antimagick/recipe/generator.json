@@ -1,11 +1,1 @@
-{
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": ["OAO", "AEA", "OAO"],
-  "key": {
-    "O": { "item": "minecraft:obsidian" },
-    "A": { "item": "minecraft:amethyst_shard" },
-    "E": { "item": "minecraft:ender_eye" }
-  },
-  "result": { "id": "antimagick:generator", "count": 1 }
-}
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["NEN","SCS","NIN"],"key":{"N":{"item":"minecraft:netherite_ingot"},"E":{"item":"minecraft:echo_shard"},"S":{"item":"minecraft:nether_star"},"C":{"item":"minecraft:comparator"},"I":{"item":"minecraft:ender_eye"}},"result":{"id":"antimagick:generator","count":1}}

@@ -20,9 +20,11 @@ import net.neoforged.neoforge.energy.EnergyStorage;
 
 /** A relay stores its controller configuration and remains a separately powered remote emitter. */
 public final class RelayBlockEntity extends BlockEntity implements DomeNode {
+    private static final int LINK_VERSION = 2;
     private final EnergyStorage energy = new EnergyStorage(500_000, 50_000, 50_000);
     private BlockPos controller;
     private int cachedRadius;
+    private int linkVersion;
     private final Set<ResourceLocation> cachedProfileIds = new HashSet<>();
     private final Set<ResourceLocation> readOnlyProfileIds = Collections.unmodifiableSet(cachedProfileIds);
     private boolean powered;
@@ -45,7 +47,9 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
     }
 
     public boolean linkTo(GeneratorBlockEntity generator) {
+        if (!generator.isStructureReady()) return false;
         controller = generator.getBlockPos();
+        linkVersion = LINK_VERSION;
         syncFrom(generator);
         if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.refresh(serverLevel);
         setChanged();
@@ -65,7 +69,7 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
 
     public boolean isLinkedTo(GeneratorBlockEntity generator) { return generator != null && generator.getBlockPos().equals(controller); }
 
-    @Override public boolean isDomeActive() { return powered && cachedRadius > 0; }
+    @Override public boolean isDomeActive() { return powered && cachedRadius > 0 && linkVersion == LINK_VERSION; }
     @Override public BlockPos center() { return worldPosition; }
     @Override public int radius() { return cachedRadius; }
     @Override public Set<ResourceLocation> profileIds() { return readOnlyProfileIds; }
@@ -85,6 +89,7 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
         super.saveAdditional(tag, registries);
         tag.putInt("Energy", energy.getEnergyStored());
         if (controller != null) tag.putLong("Controller", controller.asLong());
+        tag.putInt("LinkVersion", linkVersion);
         tag.putInt("CachedRadius", cachedRadius);
         ListTag profiles = new ListTag();
         cachedProfileIds.forEach(profile -> profiles.add(StringTag.valueOf(profile.toString())));
@@ -96,6 +101,7 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
         super.loadAdditional(tag, registries);
         energy.receiveEnergy(tag.getInt("Energy"), false);
         controller = tag.contains("Controller") ? BlockPos.of(tag.getLong("Controller")) : null;
+        linkVersion = tag.getInt("LinkVersion");
         cachedRadius = tag.getInt("CachedRadius");
         cachedProfileIds.clear();
         if (tag.contains("CachedProfileIds", Tag.TAG_LIST)) {

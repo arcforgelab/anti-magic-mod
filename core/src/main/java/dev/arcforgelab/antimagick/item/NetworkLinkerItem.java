@@ -22,6 +22,10 @@ public final class NetworkLinkerItem extends Item {
         BlockPos pos = context.getClickedPos();
         if (context.getLevel().getBlockEntity(pos) instanceof GeneratorBlockEntity generator) {
             if (generator.isOwner(player.getUUID())) {
+                if (!generator.isStructureReady()) {
+                    player.displayClientMessage(Component.translatable("message.antimagick.structure_required"), true);
+                    return InteractionResult.FAIL;
+                }
                 SELECTED_GENERATORS.put(player.getUUID(), pos);
                 player.displayClientMessage(Component.literal("Generator selected."), true);
                 return InteractionResult.SUCCESS;

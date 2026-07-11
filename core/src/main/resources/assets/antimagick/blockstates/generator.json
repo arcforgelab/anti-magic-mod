@@ -1,5 +1,8 @@
 {
   "variants": {
-    "": { "model": "antimagick:block/generator" }
+    "facing=north": { "model": "antimagick:block/generator" },
+    "facing=east": { "model": "antimagick:block/generator", "y": 90 },
+    "facing=south": { "model": "antimagick:block/generator", "y": 180 },
+    "facing=west": { "model": "antimagick:block/generator", "y": 270 }
   }
 }

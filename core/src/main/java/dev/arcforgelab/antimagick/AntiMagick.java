@@ -8,11 +8,13 @@ import dev.arcforgelab.antimagick.registry.ModItems;
 import dev.arcforgelab.antimagick.registry.ModMenus;
 import dev.arcforgelab.antimagick.runtime.DomeEvents;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
+import dev.arcforgelab.antimagick.network.ScreenFlashPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.minecraft.world.item.CreativeModeTabs;
 
 @Mod(AntiMagick.MOD_ID)
@@ -27,6 +29,7 @@ public final class AntiMagick {
         ModBlockEntities.REGISTER.register(modBus);
         modBus.addListener(ModCapabilities::register);
         modBus.addListener(AntiMagick::addCreativeTabItems);
+        modBus.addListener(AntiMagick::registerPayloads);
         container.registerConfig(ModConfig.Type.SERVER, AntiMagickConfig.SPEC);
         DomeEvents.register();
     }
@@ -34,11 +37,19 @@ public final class AntiMagick {
     private static void addCreativeTabItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.GENERATOR);
+            event.accept(ModItems.CONTAINMENT_FRAME);
+            event.accept(ModItems.FLUX_EMITTER);
+            event.accept(ModItems.OBSERVATION_GLASS);
+            event.accept(ModItems.FIELD_COMPRESSOR);
             event.accept(ModItems.RELAY);
         }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.LINKER);
             event.accept(ModItems.AUTHOR_KEY);
         }
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(ScreenFlashPayload.TYPE, ScreenFlashPayload.STREAM_CODEC, ScreenFlashPayload::handle);
     }
 }

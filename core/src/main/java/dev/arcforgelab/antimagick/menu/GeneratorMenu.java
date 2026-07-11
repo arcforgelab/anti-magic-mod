@@ -15,8 +15,9 @@ import net.minecraft.world.item.ItemStack;
 public final class GeneratorMenu extends AbstractContainerMenu {
     public static final int RADIUS_DOWN = 1;
     public static final int RADIUS_UP = 2;
+    public static final int TOGGLE_RUN = 3;
     public static final int PROFILE_BASE = 100;
-    private final int[] clientData = new int[4];
+    private final int[] clientData = new int[6];
     private GeneratorBlockEntity generator;
 
     public GeneratorMenu(int containerId, Inventory inventory) {
@@ -38,6 +39,8 @@ public final class GeneratorMenu extends AbstractContainerMenu {
             case 1 -> generator.energyStored();
             case 2 -> generator.isDomeActive() ? 1 : 0;
             case 3 -> profileMask();
+            case 4 -> generator.isStructureReady() ? 1 : 0;
+            case 5 -> generator.canStart() ? 1 : 0;
             default -> 0;
         };
     }
@@ -52,6 +55,8 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     public int radius() { return clientData[0]; }
     public int energy() { return clientData[1]; }
     public boolean active() { return clientData[2] != 0; }
+    public boolean formed() { return clientData[4] != 0; }
+    public boolean canStart() { return clientData[5] != 0; }
     public List<SuppressionProfile> profiles() { return SuppressionProfileRegistry.profiles(); }
     public boolean enabled(SuppressionProfile profile) { int index = profiles().indexOf(profile); return index >= 0 && index < 31 && (clientData[3] & (1 << index)) != 0; }
 
@@ -60,6 +65,7 @@ public final class GeneratorMenu extends AbstractContainerMenu {
         if (generator == null || !generator.isOwner(player.getUUID())) return false;
         if (id == RADIUS_DOWN) generator.setRadius(generator.radius() - 16);
         else if (id == RADIUS_UP) generator.setRadius(generator.radius() + 16);
+        else if (id == TOGGLE_RUN) generator.toggleRequestedActive();
         else if (id >= PROFILE_BASE && id < PROFILE_BASE + Math.min(31, profiles().size())) generator.toggleProfile(profiles().get(id - PROFILE_BASE).id());
         else return false;
         broadcastChanges();

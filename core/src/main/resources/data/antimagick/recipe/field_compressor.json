@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["NEN","QCQ","NEN"],"key":{"N":{"item":"minecraft:netherite_scrap"},"E":{"item":"minecraft:echo_shard"},"Q":{"item":"minecraft:quartz"},"C":{"item":"minecraft:comparator"}},"result":{"id":"antimagick:field_compressor","count":1}}

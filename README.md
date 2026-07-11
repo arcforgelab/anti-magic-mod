@@ -14,7 +14,7 @@ Anti Magick lets server owners create powered, configurable suppression domes wi
 
 | Module | File | Purpose |
 | --- | --- | --- |
-| Core | `antimagick-0.1.0.jar` | Generator, relay network, GUI, and vanilla profiles. Required. |
+| Core | `antimagick-0.1.0.jar` | Containment structure, controller, relay network, GUI, and vanilla profiles. Required. |
 | Bonfires | `antimagick_bonfires-0.1.0.jar` | Suppresses Bonfires travel when its profile is enabled. |
 | Ars Nouveau | `antimagick_ars_nouveau-0.1.0.jar` | Adds a profile for Ars Nouveau spells and entities. |
 | Companions | `antimagick_companions-0.1.0.jar` | Adds a profile for Companions blood abilities and entities. |
@@ -37,12 +37,12 @@ Normal weapons, tools, bows, shields, food, construction blocks, and technical m
 
 ## Quick Start
 
-1. Craft and place an **Anti-Magick Generator**. The placing player owns it.
-2. Supply Forge Energy and a redstone signal.
-3. Right-click the generator to set its radius and enable individual profiles.
-4. To extend coverage, use a **Network Linker** on an owned generator and then on a powered relay. The relay stores that radius and profile selection, so it remains active from its own power and redstone even while the generator chunk is unloaded. Changes made to a loaded generator are synchronized to its loaded relays.
+1. Build a hollow `3x3x3` containment shell: 20 containment frames on edges and corners, five flux emitters at face centres, and one observation glass at the remaining face centre. Leave the centre empty.
+2. Place the **Anti-Magick Field Controller** directly outside the observation glass, facing it. The placing player owns it.
+3. Supply Forge Energy, open the controller, set the radius and individual profiles, then start the field.
+4. To extend coverage, use a **Network Linker** on a completed owned controller and then on a powered relay. The relay stores that radius and profile selection, so it remains active from its own power even while the controller chunk is unloaded. Changes made to a loaded controller are synchronized to its loaded relays.
 
-The generator consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
+The controller consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
 
 ## Configuration
 
@@ -50,7 +50,7 @@ Server settings are generated in `config/antimagick-server.toml`:
 
 - `authorUuid`: UUID that may use the private author key.
 - `maxRadius`: upper radius bound, default `1024`.
-- `baseFePerTick`: base generator power cost, default `20`.
+- `baseFePerTick`: base controller power cost, default `20`.
 
 ## Development
 
@@ -72,4 +72,4 @@ GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads a
 
 **Anti Magick Core** создаёт питаемые энергией купола подавления и управляет только ванильными сверхъестественными механиками: эффектами, зельями, зачарованиями, элитрами, телепортацией, тотемами, яйцами призыва и отдельными способностями существ. Обычные предметы, технические и строительные моды Core не блокирует.
 
-Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс генератора свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.
+Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.

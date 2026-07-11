@@ -3,14 +3,17 @@ package dev.arcforgelab.antimagick.world;
 import dev.arcforgelab.antimagick.config.AntiMagickConfig;
 import dev.arcforgelab.antimagick.menu.GeneratorMenu;
 import dev.arcforgelab.antimagick.registry.ModBlockEntities;
+import dev.arcforgelab.antimagick.registry.ModBlocks;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
-import java.util.HashSet;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -18,37 +21,50 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.EnergyStorage;
+import net.neoforged.neoforge.network.PacketDistributor;
+import dev.arcforgelab.antimagick.network.ScreenFlashPayload;
 
+/** Controller for a formed containment shell. The legacy generator ID is intentionally preserved. */
 public final class GeneratorBlockEntity extends BlockEntity implements DomeNode, MenuProvider {
     private static final int CAPACITY = 2_000_000;
     private final EnergyStorage energy = new EnergyStorage(CAPACITY, 100_000, 100_000);
     private UUID owner;
-    private UUID networkId = UUID.randomUUID();
     private int radius = 128;
     private final Set<ResourceLocation> profileIds = new HashSet<>();
     private final Set<ResourceLocation> readOnlyProfileIds = Collections.unmodifiableSet(profileIds);
+    private BlockPos structureCenter;
+    private boolean requestedActive;
     private boolean active;
     private int ticksSinceSave;
 
     public GeneratorBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.GENERATOR.get(), pos, state); }
 
-    public static void tick(Level level, BlockPos pos, BlockState state, GeneratorBlockEntity generator) {
-        if (level.isClientSide) return;
-        boolean wasActive = generator.active;
-        int cost = AntiMagickConfig.FE_PER_TICK.get() + Math.max(1, generator.radius / 16);
-        generator.active = level.hasNeighborSignal(pos) && generator.energy.extractEnergy(cost, true) == cost;
-        if (generator.active) generator.energy.extractEnergy(cost, false);
-        if (wasActive != generator.active && level instanceof ServerLevel serverLevel) DomeNetworkRegistry.markDirty(serverLevel);
-        if (wasActive != generator.active || ++generator.ticksSinceSave >= 20) {
-            generator.ticksSinceSave = 0;
-            generator.setChanged();
+    public static void tick(Level level, BlockPos pos, BlockState state, GeneratorBlockEntity controller) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        boolean wasActive = controller.active;
+        boolean covert = controller.isStructureReady() && controller.hasCompressor();
+        boolean shouldRun = controller.isStructureReady() && (covert || controller.requestedActive);
+        if (shouldRun && !covert) {
+            int cost = AntiMagickConfig.FE_PER_TICK.get() + Math.max(1, controller.radius / 16);
+            controller.active = controller.energy.extractEnergy(cost, true) == cost;
+            if (controller.active) controller.energy.extractEnergy(cost, false);
+        } else controller.active = shouldRun;
+
+        if (controller.active) controller.emitEnergy(serverLevel);
+        if (wasActive != controller.active) DomeNetworkRegistry.markDirty(serverLevel);
+        if (wasActive != controller.active || controller.active || ++controller.ticksSinceSave >= 20) {
+            controller.ticksSinceSave = 0;
+            controller.setChanged();
         }
     }
 
@@ -56,14 +72,61 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     public void onLoad() {
         super.onLoad();
         if (!(level instanceof ServerLevel serverLevel)) return;
+        tryAttachStructure();
         DomeNetworkRegistry.add(serverLevel, this);
-        DomeNetworkRegistry.syncLinkedRelays(serverLevel, this);
-        DomeNetworkRegistry.refresh(serverLevel);
+        if (isStructureReady()) {
+            DomeNetworkRegistry.syncLinkedRelays(serverLevel, this);
+            DomeNetworkRegistry.refresh(serverLevel);
+        }
     }
-    @Override public void setRemoved() { if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.remove(serverLevel, this); super.setRemoved(); }
+
+    @Override
+    public void setRemoved() {
+        if (level instanceof ServerLevel serverLevel) {
+            DomeNetworkRegistry.remove(serverLevel, this);
+            MultiblockStructure.detachController(serverLevel, this);
+        }
+        super.setRemoved();
+    }
+
+    public void tryAttachStructure() {
+        if (level instanceof ServerLevel serverLevel) MultiblockStructure.attachController(serverLevel, this);
+    }
+
+    public Direction facing() { return getBlockState().getValue(GeneratorBlock.FACING); }
+    public void bindStructure(BlockPos center) { structureCenter = center.immutable(); setChanged(); }
+    public void clearStructure() {
+        boolean wasActive = active;
+        structureCenter = null;
+        requestedActive = false;
+        active = false;
+        if (wasActive && level instanceof ServerLevel serverLevel) DomeNetworkRegistry.markDirty(serverLevel);
+        setChanged();
+    }
+    public boolean isStructureReady() { return structureCenter != null; }
+    public BlockPos structureCenter() { return structureCenter == null ? worldPosition : structureCenter; }
+
+    public void emergencyShutdown(Player breaker) {
+        boolean wasActive = active;
+        active = false;
+        requestedActive = false;
+        if (level instanceof ServerLevel serverLevel) {
+            for (ServerPlayer player : serverLevel.players()) {
+                if (player.distanceToSqr(worldPosition.getCenter()) > 625.0D) continue;
+                int duration = player == breaker ? 12_000 : 6_000;
+                player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration, 2));
+                player.addEffect(new MobEffectInstance(MobEffects.HUNGER, duration, 1));
+                PacketDistributor.sendToPlayer(player, new ScreenFlashPayload());
+                player.displayClientMessage(Component.translatable("message.antimagick.containment_failure"), true);
+            }
+            serverLevel.sendParticles(ParticleTypes.FLASH, structureCenter().getX() + 0.5, structureCenter().getY() + 0.5, structureCenter().getZ() + 0.5, 1, 0, 0, 0, 0);
+            if (wasActive) DomeNetworkRegistry.markDirty(serverLevel);
+        }
+        setChanged();
+    }
+
     public void setOwner(UUID value) { if (owner == null) { owner = value; setChanged(); } }
     public boolean isOwner(UUID value) { return owner != null && owner.equals(value); }
-    public UUID networkId() { return networkId; }
     public void setRadius(int value) {
         int newRadius = Math.clamp(value, 1, AntiMagickConfig.MAX_RADIUS.get());
         if (radius == newRadius) return;
@@ -76,6 +139,17 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     }
     public int energyStored() { return energy.getEnergyStored(); }
     public EnergyStorage energyStorage() { return energy; }
+    public boolean canStart() {
+        int cost = AntiMagickConfig.FE_PER_TICK.get() + Math.max(1, radius / 16);
+        return isStructureReady() && (hasCompressor() || energy.extractEnergy(cost, true) == cost);
+    }
+    public void toggleRequestedActive() { if (canStart()) { requestedActive = !requestedActive; setChanged(); } }
+    public boolean requestedActive() { return requestedActive; }
+    public boolean hasCompressor() {
+        if (level == null) return false;
+        for (Direction direction : Direction.values()) if (level.getBlockState(worldPosition.relative(direction)).is(ModBlocks.FIELD_COMPRESSOR.get())) return true;
+        return false;
+    }
     public void toggleProfile(ResourceLocation profile) {
         if (!profileIds.remove(profile)) profileIds.add(profile);
         if (level instanceof ServerLevel serverLevel) {
@@ -87,19 +161,42 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     public boolean hasProfile(ResourceLocation profile) { return profileIds.contains(profile); }
     @Override public Component getDisplayName() { return Component.translatable("block.antimagick.generator"); }
     @Override public GeneratorMenu createMenu(int containerId, Inventory inventory, Player player) { return new GeneratorMenu(containerId, inventory, this); }
-    @Override public boolean isDomeActive() { return active; }
-    @Override public BlockPos center() { return worldPosition; }
+    @Override public boolean isDomeActive() { return active && isStructureReady(); }
+    @Override public BlockPos center() { return structureCenter(); }
     @Override public int radius() { return radius; }
     @Override public Set<ResourceLocation> profileIds() { return readOnlyProfileIds; }
+
+    private void emitEnergy(ServerLevel level) {
+        if (level.getGameTime() % 5 != 0) return;
+        BlockPos center = structureCenter();
+        double x = center.getX() + 0.5;
+        double y = center.getY() + 0.5;
+        double z = center.getZ() + 0.5;
+        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.12, 0.12, 0.12, 0.01);
+        for (Direction direction : Direction.values()) {
+            BlockPos face = center.relative(direction);
+            if (level.getBlockState(face).is(ModBlocks.FLUX_EMITTER.get())) {
+                for (int step = 1; step <= 3; step++) {
+                    double progress = step / 4.0D;
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                            x + direction.getStepX() * progress,
+                            y + direction.getStepY() * progress,
+                            z + direction.getStepZ() * progress,
+                            1, 0.01, 0.01, 0.01, 0.005);
+                }
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, face.getX() + 0.5, face.getY() + 0.5, face.getZ() + 0.5, 3, 0.05, 0.05, 0.05, 0.02);
+            }
+        }
+    }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putInt("Radius", radius);
-        tag.putLong("NetworkMost", networkId.getMostSignificantBits());
-        tag.putLong("NetworkLeast", networkId.getLeastSignificantBits());
         if (owner != null) tag.putUUID("Owner", owner);
+        if (structureCenter != null) tag.putLong("StructureCenter", structureCenter.asLong());
+        tag.putBoolean("RequestedActive", requestedActive);
         ListTag profiles = new ListTag();
         profileIds.forEach(profile -> profiles.add(StringTag.valueOf(profile.toString())));
         tag.put("ProfileIds", profiles);
@@ -111,27 +208,21 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         energy.receiveEnergy(tag.getInt("Energy"), false);
         radius = Math.clamp(tag.getInt("Radius"), 1, AntiMagickConfig.MAX_RADIUS.get());
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
-        networkId = new UUID(tag.getLong("NetworkMost"), tag.getLong("NetworkLeast"));
+        structureCenter = tag.contains("StructureCenter") ? BlockPos.of(tag.getLong("StructureCenter")) : null;
+        requestedActive = tag.getBoolean("RequestedActive");
         profileIds.clear();
         if (tag.contains("ProfileIds", Tag.TAG_LIST)) {
             for (Tag profile : tag.getList("ProfileIds", Tag.TAG_STRING)) {
                 ResourceLocation id = ResourceLocation.tryParse(profile.getAsString());
                 if (id != null) profileIds.add(id);
             }
-        } else if (tag.contains("Profiles", Tag.TAG_LONG_ARRAY)) {
-            migrateLegacyProfiles(tag.getLongArray("Profiles"));
-        }
+        } else if (tag.contains("Profiles", Tag.TAG_LONG_ARRAY)) migrateLegacyProfiles(tag.getLongArray("Profiles"));
     }
 
-    /** Keeps generators from 0.1.x functional after profiles became resource IDs. */
     private void migrateLegacyProfiles(long[] bits) {
         if (bits.length == 0) return;
         long enabled = bits[0];
-        // 0-3 were old broad mod-namespace profiles, deliberately not migrated into Core.
-        if ((enabled & (1L << 4)) != 0) {
-            profileIds.add(CoreProfiles.EFFECTS);
-            profileIds.add(CoreProfiles.POTIONS);
-        }
+        if ((enabled & (1L << 4)) != 0) { profileIds.add(CoreProfiles.EFFECTS); profileIds.add(CoreProfiles.POTIONS); }
         if ((enabled & (1L << 5)) != 0) profileIds.add(CoreProfiles.ELYTRA);
         if ((enabled & (1L << 6)) != 0) profileIds.add(CoreProfiles.TELEPORT);
         if ((enabled & (1L << 7)) != 0) profileIds.add(CoreProfiles.TOTEMS);

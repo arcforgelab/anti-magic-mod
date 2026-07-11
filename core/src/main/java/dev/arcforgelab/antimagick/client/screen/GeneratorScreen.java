@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Windows XP inspired controller desktop. Server packets remain authoritative. */
 public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
-    private enum App { SYSTEM, CONSOLE, STATS, MAP, SETTINGS }
+    private enum App { CONSOLE, STATS, MAP, SETTINGS }
 
     private static final int TASKBAR_HEIGHT = 22;
     private final EnumMap<App, AppWindow> windows = new EnumMap<>(App.class);
@@ -40,9 +40,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         imageHeight = 246;
         for (App app : App.values()) windows.put(app, new AppWindow(app));
         for (AppWindow window : windows.values()) maximize(window);
-        AppWindow system = windows.get(App.SYSTEM);
-        system.open = true;
-        system.z = ++zCounter;
     }
 
     @Override
@@ -68,9 +65,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         int x = leftPos + window.x;
         int y = topPos + window.y;
         switch (window.app) {
-            case SYSTEM -> {
-                // All controls are rendered and hit-tested with their window, not separate Minecraft buttons.
-            }
             case CONSOLE -> {
                 editor = new ConsoleEditor(font, x + 8, y + 26, window.width - 16, window.height - 54, Component.empty(), text("script_editor"));
                 editor.setCharacterLimit(4096);
@@ -102,8 +96,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             PacketDistributor.sendToServer(new SaveScriptPayload(snapshot.controller(), consoleDraft));
         }
     }
-
-    private void send(int id) { minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id); }
 
     private void sendPassword(byte mode) {
         PanelSnapshotPayload snapshot = PanelClientState.snapshot();
@@ -222,11 +214,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         int x = leftPos + window.x;
         int y = topPos + window.y;
         switch (window.app) {
-            case SYSTEM -> {
-                if (inside(mouseX, mouseY, x + 8, y + 28, 40, 18)) { send(GeneratorMenu.RADIUS_DOWN); return true; }
-                if (inside(mouseX, mouseY, x + window.width - 48, y + 28, 40, 18)) { send(GeneratorMenu.RADIUS_UP); return true; }
-                if (inside(mouseX, mouseY, x + 52, y + 28, window.width - 104, 18) && menu.canStart()) { send(GeneratorMenu.TOGGLE_RUN); return true; }
-            }
             case CONSOLE -> {
                 if (inside(mouseX, mouseY, x + window.width - 66, y + window.height - 23, 58, 16)) { saveScript(); return true; }
             }
@@ -292,22 +279,11 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         graphics.drawCenteredString(font, Component.literal("x"), x + window.width - 10, y + 5, 0xFFFFFFFF);
         graphics.drawString(font, text(window.app.name().toLowerCase()), x + 7, y + 6, 0xFFFFFFFF, false);
         switch (window.app) {
-            case SYSTEM -> renderSystem(graphics, x, y, window);
             case CONSOLE -> renderConsole(graphics, x, y, window);
             case STATS -> renderStats(graphics, x, y);
             case MAP -> renderMap(graphics, x, y, window);
             case SETTINGS -> renderSettings(graphics, x, y);
         }
-    }
-
-    private void renderSystem(GuiGraphics graphics, int x, int y, AppWindow window) {
-        renderControl(graphics, x + 8, y + 28, 40, 18, Component.literal("-16"), false);
-        renderControl(graphics, x + window.width - 48, y + 28, 40, 18, Component.literal("+16"), false);
-        renderControl(graphics, x + 52, y + 28, window.width - 104, 18, Component.translatable(menu.active() ? "gui.antimagick.stop" : "gui.antimagick.start"), !menu.canStart());
-        graphics.drawString(font, Component.translatable("gui.antimagick.radius", menu.radius()), x + 8, y + 50, 0xFF18395F, false);
-        graphics.drawString(font, Component.translatable("gui.antimagick.energy", menu.energy()), x + window.width - 104, y + 50, menu.active() ? 0xFF168A25 : 0xFFB82E2E, false);
-        graphics.drawString(font, text("categories_code_only"), x + 8, y + 74, 0xFF18395F, false);
-        if (!menu.formed()) graphics.drawString(font, Component.translatable("gui.antimagick.structure_incomplete"), x + 8, y + window.height - 15, 0xFFB82E2E, false);
     }
 
     private void renderConsole(GuiGraphics graphics, int x, int y, AppWindow window) {
@@ -324,10 +300,10 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         int relayCount = snapshot == null ? 0 : snapshot.relays().size();
         int activeRelays = snapshot == null ? 0 : (int) snapshot.relays().stream().filter(RelayMapEntry::active).count();
         graphics.drawString(font, text("field_status"), x + 10, y + 28, 0xFF18395F, false);
-        graphics.drawString(font, Component.literal("Energy: " + menu.energy() + " FE"), x + 10, y + 48, 0xFF18395F, false);
-        graphics.drawString(font, Component.literal("Radius: " + menu.radius()), x + 10, y + 64, 0xFF18395F, false);
-        graphics.drawString(font, Component.literal("Containment: " + (menu.formed() ? "READY" : "INCOMPLETE")), x + 10, y + 80, menu.formed() ? 0xFF168A25 : 0xFFB82E2E, false);
-        graphics.drawString(font, Component.literal("Relays: " + activeRelays + " / " + relayCount), x + 10, y + 96, 0xFF18395F, false);
+        graphics.drawString(font, Component.translatable("gui.antimagick.energy", menu.energy()), x + 10, y + 48, 0xFF18395F, false);
+        graphics.drawString(font, Component.translatable("gui.antimagick.radius", menu.radius()), x + 10, y + 64, 0xFF18395F, false);
+        graphics.drawString(font, text(menu.formed() ? "containment_ready" : "containment_incomplete"), x + 10, y + 80, menu.formed() ? 0xFF168A25 : 0xFFB82E2E, false);
+        graphics.drawString(font, Component.translatable("gui.antimagick.os.relays", activeRelays, relayCount), x + 10, y + 96, 0xFF18395F, false);
     }
 
     private void renderSettings(GuiGraphics graphics, int x, int y) {

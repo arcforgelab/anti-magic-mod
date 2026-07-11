@@ -3,6 +3,7 @@
   "package": "dev.arcforgelab.antimagick.neoorigins.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "NeoOriginsNetworkMixin"
+    "NeoOriginsNetworkMixin",
+    "AbstractActivePowerMixin"
   ]
 }

@@ -12,21 +12,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Rejects client requests for NeoOrigins active powers before they are queued on the server. */
 @Mixin(targets = "com.cyberday1.neoorigins.network.NeoOriginsNetwork", remap = false)
 abstract class NeoOriginsNetworkMixin {
-    @Inject(method = "handleActivatePower", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "handleActivatePower", at = @At("HEAD"), cancellable = true, remap = false)
     private static void antimagick$blockActivePower(Object payload, IPayloadContext context, CallbackInfo callback) {
         if (isSuppressed(context)) {
             callback.cancel();
         }
     }
 
-    @Inject(method = "handleActivateClassPower", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "handleActivateClassPower", at = @At("HEAD"), cancellable = true, remap = false)
     private static void antimagick$blockClassPower(Object payload, IPayloadContext context, CallbackInfo callback) {
         if (isSuppressed(context)) {
             callback.cancel();
         }
     }
 
-    @Inject(method = "handleAirJump", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "handleAirJump", at = @At("HEAD"), cancellable = true, remap = false)
     private static void antimagick$blockAirJump(Object payload, IPayloadContext context, CallbackInfo callback) {
         if (isSuppressed(context)) {
             callback.cancel();

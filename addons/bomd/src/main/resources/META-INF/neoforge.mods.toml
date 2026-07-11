@@ -7,6 +7,8 @@ version="${mod_version}"
 displayName="${addon_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
+[[mixins]]
+config="antimagick_bomd.mixins.json"
 [[dependencies.antimagick_bomd]]
 modId="antimagick"
 type="required"

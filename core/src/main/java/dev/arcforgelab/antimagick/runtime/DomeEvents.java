@@ -31,6 +31,8 @@ public final class DomeEvents {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onItemPickup);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onLeftClickBlock);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onTeleport);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onDimensionTravel);
@@ -71,7 +73,24 @@ public final class DomeEvents {
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getLevel().isClientSide) return;
         ItemStack block = new ItemStack(event.getLevel().getBlockState(event.getPos()).getBlock());
-        if (suppressed(SuppressionAction.BLOCK_USE, player, block, null)) {
+        if (suppressed(SuppressionAction.BLOCK_USE, player, block, null)
+                || suppressed(SuppressionAction.ITEM_USE, player, event.getItemStack(), null)) {
+            event.setCanceled(true);
+            notify(player);
+        }
+    }
+
+    private static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getLevel().isClientSide) return;
+        if (suppressed(SuppressionAction.ATTACK, player, event.getItemStack(), null)) {
+            event.setCanceled(true);
+            notify(player);
+        }
+    }
+
+    private static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getLevel().isClientSide) return;
+        if (suppressed(SuppressionAction.ITEM_USE, player, event.getItemStack(), event.getTarget())) {
             event.setCanceled(true);
             notify(player);
         }

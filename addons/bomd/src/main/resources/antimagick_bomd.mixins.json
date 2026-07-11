@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.arcforgelab.antimagick.bomd.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BomdLichMinionMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,5 +1,6 @@
 package dev.arcforgelab.antimagick.client.screen;
 
+import dev.arcforgelab.antimagick.AntiMagick;
 import dev.arcforgelab.antimagick.client.PanelClientState;
 import dev.arcforgelab.antimagick.menu.GeneratorMenu;
 import dev.arcforgelab.antimagick.network.ConsoleCommandPayload;
@@ -15,8 +16,10 @@ import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -26,6 +29,10 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private enum App { CONSOLE, MAP }
 
     private static final int TASKBAR_HEIGHT = 22;
+    private static final long BIOS_CHECK_MS = 750L;
+    private static final long BIOS_DURATION_MS = BIOS_CHECK_MS * 5L;
+    private static final long SPLASH_DURATION_MS = 1_900L;
+    private static final ResourceLocation LUNAR_DESKTOP = ResourceLocation.fromNamespaceAndPath(AntiMagick.MOD_ID, "textures/gui/lunar_desktop.png");
     private final EnumMap<App, AppWindow> windows = new EnumMap<>(App.class);
     private boolean startMenu;
     private boolean sideMap;
@@ -35,6 +42,10 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private EditBox passwordBox;
     private PanelSnapshotPayload observedSnapshot;
     private boolean observedBootReady;
+    private boolean observedStructureReady;
+    private boolean observedCanStart;
+    private int observedLoadingPhase;
+    private long bootStartedAt = Util.getMillis();
     private final List<ConsoleLine> consoleHistory = new ArrayList<>();
     private int consoleScroll;
 
@@ -55,11 +66,14 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private void rebuild() {
         observedSnapshot = PanelClientState.snapshot();
         observedBootReady = bootReady();
+        observedStructureReady = menu.formed();
+        observedCanStart = menu.canStart();
+        observedLoadingPhase = loadingPhase();
         consoleInput = null;
         loginBox = null;
         passwordBox = null;
         clearWidgets();
-        if (!bootReady()) return;
+        if (loadingPhase() < 2) return;
         if (requiresAccount()) {
             buildAccount();
             return;
@@ -161,6 +175,12 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     }
 
     private boolean bootReady() { return menu.formed() && menu.canStart(); }
+    private int loadingPhase() {
+        if (!bootReady()) return 0;
+        long elapsed = Util.getMillis() - bootStartedAt;
+        if (elapsed < BIOS_DURATION_MS) return 0;
+        return elapsed < BIOS_DURATION_MS + SPLASH_DURATION_MS ? 1 : 2;
+    }
 
     private Component text(String key) { return Component.translatable("gui.antimagick.os." + key); }
 
@@ -174,7 +194,9 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             for (String line : response.lines()) consoleHistory.add(new ConsoleLine(line, color));
             consoleScroll = 0;
         }
-        if (PanelClientState.snapshot() != observedSnapshot || bootReady() != observedBootReady) {
+        boolean bootComponentChanged = menu.formed() != observedStructureReady || menu.canStart() != observedCanStart;
+        if (bootComponentChanged) bootStartedAt = Util.getMillis();
+        if (PanelClientState.snapshot() != observedSnapshot || bootReady() != observedBootReady || bootComponentChanged || loadingPhase() != observedLoadingPhase) {
             rebuild();
             return;
         }
@@ -182,7 +204,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!bootReady()) return true;
+        if (loadingPhase() < 2) return true;
         if (requiresAccount()) {
             if (inside(mouseX, mouseY, leftPos + 132, topPos + 164, 84, 20)) {
                 sendAccount();
@@ -261,12 +283,16 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF2056A2);
-        graphics.fill(leftPos + 2, topPos + 2, leftPos + imageWidth - 2, topPos + imageHeight - TASKBAR_HEIGHT - 2, 0xFF3F87C8);
-        if (!bootReady()) {
+        if (loadingPhase() == 0) {
             renderBios(graphics);
             return;
         }
+        if (loadingPhase() == 1) {
+            renderSplash(graphics);
+            return;
+        }
+        graphics.blit(LUNAR_DESKTOP, leftPos, topPos, 0, 0.0F, 0.0F, imageWidth, imageHeight, 1448, 1086);
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0x22000000);
         if (requiresAccount()) {
             renderAccount(graphics);
             return;
@@ -393,21 +419,52 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private void renderBios(GuiGraphics graphics) {
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF07110B);
         graphics.drawString(font, Component.literal("A.M. BIOS v1.0 - CONTROLLER BOOT"), leftPos + 12, topPos + 14, 0xFF7CFF9A, false);
+        int stage = (int) Math.min(5, (Util.getMillis() - bootStartedAt) / BIOS_CHECK_MS);
+        if (stage == 0) {
+            graphics.drawString(font, Component.literal("[....] Initializing controller core"), leftPos + 12, topPos + 38, 0xFFB7FBC5, false);
+            return;
+        }
         graphics.drawString(font, Component.literal("[ OK ] Controller core"), leftPos + 12, topPos + 38, 0xFF7CFF9A, false);
+        if (stage == 1) {
+            graphics.drawString(font, Component.literal("[....] Scanning containment structure"), leftPos + 12, topPos + 52, 0xFFB7FBC5, false);
+            return;
+        }
         if (!menu.formed()) {
             graphics.drawString(font, Component.literal("[FAIL] Containment structure not detected"), leftPos + 12, topPos + 52, 0xFFFF6B6B, false);
             graphics.drawString(font, Component.literal("BOOT HALTED: assemble the 3x3x3 containment shell."), leftPos + 12, topPos + 76, 0xFFFF6B6B, false);
             return;
         }
         graphics.drawString(font, Component.literal("[ OK ] Containment structure"), leftPos + 12, topPos + 52, 0xFF7CFF9A, false);
+        if (stage == 2) {
+            graphics.drawString(font, Component.literal("[....] Testing FE power reserve"), leftPos + 12, topPos + 66, 0xFFB7FBC5, false);
+            return;
+        }
         if (!menu.canStart()) {
             graphics.drawString(font, Component.literal("[FAIL] FE power reserve insufficient"), leftPos + 12, topPos + 66, 0xFFFF6B6B, false);
             graphics.drawString(font, Component.literal("BOOT HALTED: supply FE or install the compressor."), leftPos + 12, topPos + 90, 0xFFFF6B6B, false);
             return;
         }
         graphics.drawString(font, Component.literal("[ OK ] Power subsystem"), leftPos + 12, topPos + 66, 0xFF7CFF9A, false);
+        if (stage == 3) {
+            graphics.drawString(font, Component.literal("[....] Mounting secure account storage"), leftPos + 12, topPos + 80, 0xFFB7FBC5, false);
+            return;
+        }
         graphics.drawString(font, Component.literal("[ OK ] Secure account storage"), leftPos + 12, topPos + 80, 0xFF7CFF9A, false);
+        if (stage == 4) {
+            graphics.drawString(font, Component.literal("[....] Starting A.M. OS"), leftPos + 12, topPos + 94, 0xFFB7FBC5, false);
+            return;
+        }
         graphics.drawString(font, Component.literal("BOOT COMPLETE"), leftPos + 12, topPos + 106, 0xFF7CFF9A, false);
+    }
+
+    private void renderSplash(GuiGraphics graphics) {
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF05090F);
+        graphics.drawCenteredString(font, Component.literal("A.M. OS"), leftPos + imageWidth / 2, topPos + 92, 0xFF8EE8FF);
+        graphics.drawCenteredString(font, Component.literal("ANTI-MAGICK OPERATING SYSTEM"), leftPos + imageWidth / 2, topPos + 110, 0xFFBFD8F5);
+        int progress = (int) Math.min(220, (Util.getMillis() - bootStartedAt - BIOS_DURATION_MS) * 220L / SPLASH_DURATION_MS);
+        graphics.fill(leftPos + 64, topPos + 142, leftPos + 284, topPos + 148, 0xFF153A68);
+        graphics.fill(leftPos + 66, topPos + 144, leftPos + 66 + progress, topPos + 146, 0xFF5BA7E5);
+        graphics.drawCenteredString(font, Component.literal("Loading graphical shell"), leftPos + imageWidth / 2, topPos + 158, 0xFF87B7DE);
     }
 
     private void renderAccount(GuiGraphics graphics) {

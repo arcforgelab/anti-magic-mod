@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -34,6 +36,7 @@ public final class DomeEvents {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityConversion);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEffectApplicable);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onStruckByLightning);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onUseTotem);
     }
@@ -116,6 +119,12 @@ public final class DomeEvents {
     private static void onStruckByLightning(EntityStruckByLightningEvent event) {
         Entity entity = event.getEntity();
         if (entity.getType().is(CategoryTags.LIGHTNING_TRANSMUTATIONS) && SuppressionService.isProfileActive(entity, CoreProfiles.WORLD_TRANSMUTATIONS)) event.setCanceled(true);
+    }
+
+    private static void onLivingDamage(LivingDamageEvent.Pre event) {
+        Entity attacker = event.getSource().getEntity();
+        if (attacker instanceof LivingEntity living && !(attacker instanceof ServerPlayer) && living.getMainHandItem().isEnchanted()
+                && SuppressionService.isProfileActive(living, CoreProfiles.ENCHANTMENTS)) event.setNewDamage(0.0F);
     }
 
     private static void onUseTotem(LivingUseTotemEvent event) {

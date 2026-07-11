@@ -21,8 +21,6 @@
   "gui.antimagick.start": "Start",
   "gui.antimagick.stop": "Stop",
   "gui.antimagick.structure_incomplete": "Containment structure incomplete",
-  "profile.antimagick.effects": "Effects",
-  "profile.antimagick.potions": "Potions",
   "profile.antimagick.enchantments": "Enchantments",
   "profile.antimagick.elytra": "Elytra",
   "profile.antimagick.totems": "Totems",

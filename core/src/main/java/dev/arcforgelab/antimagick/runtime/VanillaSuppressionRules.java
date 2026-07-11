@@ -8,7 +8,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.SpawnEggItem;
 
 final class VanillaSuppressionRules {
@@ -19,8 +18,6 @@ final class VanillaSuppressionRules {
 
     static boolean suppresses(ResourceLocation profile, SuppressionContext context) {
         ItemStack item = context.item();
-        if (profile.equals(CoreProfiles.EFFECTS)) return context.action() == SuppressionAction.EFFECT;
-        if (profile.equals(CoreProfiles.POTIONS)) return context.action() == SuppressionAction.ITEM_USE && item != null && item.getItem() instanceof PotionItem;
         if (profile.equals(CoreProfiles.ENCHANTMENTS)) return item != null && item.isEnchanted()
                 && (context.action() == SuppressionAction.ITEM_USE || context.action() == SuppressionAction.ATTACK);
         if (profile.equals(CoreProfiles.ELYTRA)) return context.action() == SuppressionAction.ITEM_USE && item != null && item.is(Items.ELYTRA);

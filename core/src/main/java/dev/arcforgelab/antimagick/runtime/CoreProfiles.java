@@ -7,8 +7,6 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Stable IDs persisted by generator block entities. */
 public final class CoreProfiles {
-    public static final ResourceLocation EFFECTS = id("effects");
-    public static final ResourceLocation POTIONS = id("potions");
     public static final ResourceLocation ENCHANTMENTS = id("enchantments");
     public static final ResourceLocation ELYTRA = id("elytra");
     public static final ResourceLocation TELEPORT = id("teleport");
@@ -18,8 +16,6 @@ public final class CoreProfiles {
     public static final ResourceLocation ENTITY_ABILITIES = id("entity_abilities");
 
     public static void bootstrap() {
-        register(EFFECTS);
-        register(POTIONS);
         register(ENCHANTMENTS);
         register(ELYTRA);
         register(TELEPORT);

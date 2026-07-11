@@ -23,8 +23,6 @@ Install the Core on both server and clients. Install an add-on only when its tar
 
 ## Core Profiles
 
-- Status effects
-- Potion use
 - Enchanted-item attacks and use
 - Elytra flight
 - Teleportation

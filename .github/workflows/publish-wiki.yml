@@ -1,0 +1,29 @@
+name: Publish GitHub Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ["wiki/**", ".github/workflows/publish-wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish wiki pages
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+        run: |
+          test -n "$WIKI_TOKEN" || { echo "Repository secret WIKI_TOKEN is not configured."; exit 1; }
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone "https://x-access-token:${WIKI_TOKEN}@github.com/arcforgelab/anti-magic-mod.wiki.git" wiki-remote
+          rsync -a --delete --exclude '.git' wiki/ wiki-remote/
+          cd wiki-remote
+          git add --all
+          git diff --cached --quiet || git commit -m "docs: synchronize Russian wiki"
+          git push

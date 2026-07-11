@@ -10,6 +10,8 @@ Anti Magick lets server owners create powered, configurable suppression domes wi
 
 **Minecraft:** `1.21.1` · **Loader:** NeoForge · **Java:** 21 · **License:** [MIT](LICENSE)
 
+Полная русская документация находится в [GitHub Wiki](https://github.com/arcforgelab/anti-magic-mod/wiki). Исходники страниц Wiki лежат в каталоге `wiki/` и публикуются workflow `Publish GitHub Wiki`.
+
 ## Modules
 
 | Module | File | Purpose |

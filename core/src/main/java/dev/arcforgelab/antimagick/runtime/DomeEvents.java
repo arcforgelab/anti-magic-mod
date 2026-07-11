@@ -19,6 +19,8 @@ import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -37,6 +39,7 @@ public final class DomeEvents {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityConversion);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEffectApplicable);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onLivingDamage);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onStruckByLightning);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onUseTotem);
     }
@@ -122,9 +125,22 @@ public final class DomeEvents {
     }
 
     private static void onLivingDamage(LivingDamageEvent.Pre event) {
-        Entity attacker = event.getSource().getEntity();
+        Entity attacker = attacker(event.getSource().getEntity());
         if (attacker instanceof LivingEntity living && !(attacker instanceof ServerPlayer) && living.getMainHandItem().isEnchanted()
                 && SuppressionService.isProfileActive(living, CoreProfiles.ENCHANTMENTS)) event.setNewDamage(0.0F);
+    }
+
+    private static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!(victim instanceof ServerPlayer) && hasEnchantedArmor(victim) && SuppressionService.isProfileActive(victim, CoreProfiles.ENCHANTMENTS)) {
+            event.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (container, reduction) -> 0.0F);
+        }
+    }
+
+    private static Entity attacker(Entity entity) { return entity instanceof Projectile projectile ? projectile.getOwner() : entity; }
+    private static boolean hasEnchantedArmor(LivingEntity entity) {
+        for (ItemStack stack : entity.getArmorSlots()) if (stack.isEnchanted()) return true;
+        return false;
     }
 
     private static void onUseTotem(LivingUseTotemEvent event) {

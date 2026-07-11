@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.arcforgelab.antimagick.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["WitherSkullBlockMixin", "CarvedPumpkinBlockMixin", "EndCrystalItemMixin", "DragonEggBlockMixin", "EndGatewayBlockMixin", "SculkShriekerBlockEntityMixin", "SculkCatalystListenerMixin", "BeaconBlockEntityMixin", "ConduitBlockEntityMixin", "SpellcasterUseSpellGoalMixin", "SkeletonTrapGoalMixin", "TrialSpawnerMixin", "VaultServerMixin", "MerchantResultSlotMixin"],
+  "mixins": ["WitherSkullBlockMixin", "CarvedPumpkinBlockMixin", "EndCrystalItemMixin", "DragonEggBlockMixin", "EndGatewayBlockMixin", "SculkShriekerBlockEntityMixin", "SculkCatalystListenerMixin", "BeaconBlockEntityMixin", "ConduitBlockEntityMixin", "SpellcasterUseSpellGoalMixin", "SkeletonTrapGoalMixin", "TrialSpawnerMixin", "VaultServerMixin", "MerchantResultSlotMixin", "EnchantmentHelperMixin"],
   "injectors": { "defaultRequire": 1 }
 }

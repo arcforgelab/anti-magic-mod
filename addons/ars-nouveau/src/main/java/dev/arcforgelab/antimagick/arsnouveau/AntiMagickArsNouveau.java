@@ -1,8 +1,9 @@
 package dev.arcforgelab.antimagick.arsnouveau;
 
 import dev.arcforgelab.antimagick.api.SuppressionContext;
-import dev.arcforgelab.antimagick.api.SuppressionProfile;
-import dev.arcforgelab.antimagick.api.SuppressionProfileRegistry;
+import dev.arcforgelab.antimagick.api.CategoryContents;
+import dev.arcforgelab.antimagick.api.SuppressionCategory;
+import dev.arcforgelab.antimagick.api.SuppressionCategoryRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -15,7 +16,7 @@ public final class AntiMagickArsNouveau {
     public static final ResourceLocation ARS_SPELLS = ResourceLocation.fromNamespaceAndPath(MOD_ID, "ars_spells");
 
     public AntiMagickArsNouveau(IEventBus modBus, ModContainer container) {
-        SuppressionProfileRegistry.register(new SuppressionProfile(ARS_SPELLS, "profile.antimagick_ars_nouveau.ars_spells"), AntiMagickArsNouveau::matchesArs);
+        SuppressionCategoryRegistry.register(new SuppressionCategory(ARS_SPELLS, "category.antimagick_ars_nouveau.ars_spells", CategoryContents.empty()), AntiMagickArsNouveau::matchesArs);
     }
 
     private static boolean matchesArs(SuppressionContext context) {

@@ -1,11 +1,12 @@
 package dev.arcforgelab.antimagick.script;
 
-import dev.arcforgelab.antimagick.api.SuppressionProfile;
-import dev.arcforgelab.antimagick.api.SuppressionProfileRegistry;
+import dev.arcforgelab.antimagick.api.SuppressionCategoryRegistry;
 import dev.arcforgelab.antimagick.world.GeneratorBlockEntity;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.resources.ResourceLocation;
@@ -15,19 +16,28 @@ import net.minecraft.server.level.ServerLevel;
 public final class ControlScriptEngine {
     public static final int MAX_LENGTH = 4096;
     private static final Pattern CONDITION = Pattern.compile("if\\s+(energy|time|relays)\\s*(<=|>=|==|<|>)\\s*(\\d+)\\s+then\\s+(.+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern IMPORT = Pattern.compile("import\\s+([a-z0-9_.-]+:[a-z0-9_./-]+)(?:\\s+as\\s+([a-z_][a-z0-9_]*))?", Pattern.CASE_INSENSITIVE);
 
     public static Program compile(String source) throws ScriptException {
         if (source.length() > MAX_LENGTH) throw new ScriptException("Script is longer than " + MAX_LENGTH + " characters.");
         String[] lines = source.replace("\r", "").split("\n", -1);
         if (lines.length > 64) throw new ScriptException("Script has more than 64 lines.");
         List<Statement> statements = new ArrayList<>();
+        Map<String, ResourceLocation> imports = new HashMap<>();
         for (int index = 0; index < lines.length; index++) {
             String line = lines[index].trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
+            Matcher imported = IMPORT.matcher(line);
+            if (imported.matches()) {
+                ResourceLocation category = resolveCategory(imported.group(1), index);
+                String alias = imported.group(2) == null ? category.getPath() : imported.group(2);
+                imports.put(alias.toLowerCase(Locale.ROOT), category);
+                continue;
+            }
             Matcher condition = CONDITION.matcher(line);
             if (condition.matches()) {
-                statements.add(new Conditional(parseVariable(condition.group(1), index), condition.group(2), parseNumber(condition.group(3), index), parseAction(condition.group(4), index)));
-            } else statements.add(parseAction(line, index));
+                statements.add(new Conditional(parseVariable(condition.group(1), index), condition.group(2), parseNumber(condition.group(3), index), parseAction(condition.group(4), index, imports)));
+            } else statements.add(parseAction(line, index, imports));
         }
         return new Program(List.copyOf(statements));
     }
@@ -46,7 +56,7 @@ public final class ControlScriptEngine {
         catch (NumberFormatException exception) { throw error(line, "Invalid number: " + raw); }
     }
 
-    private static Action parseAction(String raw, int line) throws ScriptException {
+    private static Action parseAction(String raw, int line, Map<String, ResourceLocation> imports) throws ScriptException {
         String[] words = raw.trim().split("\\s+");
         if (words.length == 1 && words[0].equalsIgnoreCase("start")) return controller -> controller.setRequestedActive(true);
         if (words.length == 1 && words[0].equalsIgnoreCase("stop")) return controller -> controller.setRequestedActive(false);
@@ -54,18 +64,24 @@ public final class ControlScriptEngine {
             int radius = parseNumber(words[1], line);
             return controller -> controller.setRadius(radius);
         }
-        if (words.length == 2 && (words[0].equalsIgnoreCase("enable") || words[0].equalsIgnoreCase("disable"))) {
-            ResourceLocation profile = resolveProfile(words[1], line);
-            boolean enabled = words[0].equalsIgnoreCase("enable");
-            return controller -> controller.setProfile(profile, enabled);
+        if (words.length == 2 && (words[0].equalsIgnoreCase("block") || words[0].equalsIgnoreCase("unblock"))) {
+            ResourceLocation category = resolveImportedCategory(words[1], imports, line);
+            boolean enabled = words[0].equalsIgnoreCase("block");
+            return controller -> controller.setCategory(category, enabled);
         }
         throw error(line, "Unknown command: " + raw);
     }
 
-    private static ResourceLocation resolveProfile(String raw, int line) throws ScriptException {
-        ResourceLocation id = ResourceLocation.tryParse(raw.contains(":") ? raw : "antimagick:" + raw);
-        if (id == null || SuppressionProfileRegistry.profiles().stream().map(SuppressionProfile::id).noneMatch(id::equals)) {
-            throw error(line, "Unknown profile: " + raw);
+    private static ResourceLocation resolveImportedCategory(String raw, Map<String, ResourceLocation> imports, int line) throws ScriptException {
+        ResourceLocation imported = imports.get(raw.toLowerCase(Locale.ROOT));
+        if (imported != null) return imported;
+        throw error(line, "Category is not imported: " + raw);
+    }
+
+    private static ResourceLocation resolveCategory(String raw, int line) throws ScriptException {
+        ResourceLocation id = ResourceLocation.tryParse(raw);
+        if (id == null || SuppressionCategoryRegistry.get(id) == null) {
+            throw error(line, "Unknown category: " + raw);
         }
         return id;
     }

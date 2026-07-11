@@ -196,6 +196,11 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     public void setProfile(ResourceLocation profile, boolean enabled) {
         if (profileIds.contains(profile) != enabled) toggleProfile(profile);
     }
+
+    /** Script-facing category mutator. Category IDs are persisted as the dome's active rule set. */
+    public void setCategory(ResourceLocation category, boolean blocked) {
+        setProfile(category, blocked);
+    }
     public String scriptSource() { return scriptSource; }
     public String scriptError() { return scriptError; }
     public boolean setScript(Player player, String source) {

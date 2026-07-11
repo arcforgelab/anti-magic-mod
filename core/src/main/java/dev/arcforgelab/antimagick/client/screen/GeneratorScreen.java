@@ -230,10 +230,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 if (inside(mouseX, mouseY, x + 8, y + 28, 40, 18)) { send(GeneratorMenu.RADIUS_DOWN); return true; }
                 if (inside(mouseX, mouseY, x + window.width - 48, y + 28, 40, 18)) { send(GeneratorMenu.RADIUS_UP); return true; }
                 if (inside(mouseX, mouseY, x + 52, y + 28, window.width - 104, 18) && menu.canStart()) { send(GeneratorMenu.TOGGLE_RUN); return true; }
-                int profileY = y + 60;
-                for (int index = 0; index < menu.profiles().size() && profileY <= y + window.height - 18; index++, profileY += 17) {
-                    if (inside(mouseX, mouseY, x + 8, profileY, window.width - 16, 17)) { send(GeneratorMenu.PROFILE_BASE + index); return true; }
-                }
             }
             case CONSOLE -> {
                 if (inside(mouseX, mouseY, x + window.width - 66, y + window.height - 23, 58, 16)) { saveScript(); return true; }
@@ -340,12 +336,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         renderControl(graphics, x + 52, y + 28, window.width - 104, 18, Component.translatable(menu.active() ? "gui.antimagick.stop" : "gui.antimagick.start"), !menu.canStart());
         graphics.drawString(font, Component.translatable("gui.antimagick.radius", menu.radius()), x + 8, y + 50, 0xFF18395F, false);
         graphics.drawString(font, Component.translatable("gui.antimagick.energy", menu.energy()), x + window.width - 104, y + 50, menu.active() ? 0xFF168A25 : 0xFFB82E2E, false);
-        int profileY = y + 60;
-        for (int index = 0; index < menu.profiles().size() && profileY <= y + window.height - 18; index++, profileY += 17) {
-            var profile = menu.profiles().get(index);
-            Component label = Component.translatable(profile.translationKey()).append(": ").append(Component.translatable(menu.enabled(profile) ? "gui.antimagick.enabled" : "gui.antimagick.disabled"));
-            renderControl(graphics, x + 8, profileY, window.width - 16, 17, label, menu.enabled(profile));
-        }
+        graphics.drawString(font, text("categories_code_only"), x + 8, y + 74, 0xFF18395F, false);
         if (!menu.formed()) graphics.drawString(font, Component.translatable("gui.antimagick.structure_incomplete"), x + 8, y + window.height - 15, 0xFFB82E2E, false);
     }
 

@@ -60,15 +60,17 @@ Scripts are intentionally sandboxed: they cannot execute Minecraft commands, alt
 start
 stop
 radius 128
-enable teleport
-disable enchantments
+import antimagick:teleport as Teleport
+import antimagick:enchantments as Enchantments
+block Teleport
+unblock Enchantments
 
 if energy >= 10000 then start
-if time >= 13000 then disable teleport
+if time >= 13000 then block Teleport
 if relays == 0 then stop
 ```
 
-`energy`, `time`, and `relays` are the available condition values. Profile names are the registered profile identifiers; the `antimagick:` namespace is optional for Core profiles. A controller owner may set or clear an access password in **Settings**. Passwords are stored as a salted one-way hash; the owner always retains access.
+`energy`, `time`, and `relays` are the available condition values. Categories must be imported by their registered IDs before `block` or `unblock` uses their aliases. A controller owner may set or clear an access password in **Settings**. Passwords are stored as a salted one-way hash; the owner always retains access.
 
 ## Configuration
 

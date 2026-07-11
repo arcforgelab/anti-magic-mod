@@ -1,7 +1,8 @@
 package dev.arcforgelab.antimagick.bonfires;
 
-import dev.arcforgelab.antimagick.api.SuppressionProfile;
-import dev.arcforgelab.antimagick.api.SuppressionProfileRegistry;
+import dev.arcforgelab.antimagick.api.CategoryContents;
+import dev.arcforgelab.antimagick.api.SuppressionCategory;
+import dev.arcforgelab.antimagick.api.SuppressionCategoryRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -13,6 +14,6 @@ public final class AntiMagickBonfires {
     public static final ResourceLocation BONFIRE_TRAVEL = ResourceLocation.fromNamespaceAndPath(MOD_ID, "bonfire_travel");
 
     public AntiMagickBonfires(IEventBus modBus, ModContainer container) {
-        SuppressionProfileRegistry.register(new SuppressionProfile(BONFIRE_TRAVEL, "profile.antimagick_bonfires.bonfire_travel"), context -> false);
+        SuppressionCategoryRegistry.register(new SuppressionCategory(BONFIRE_TRAVEL, "category.antimagick_bonfires.bonfire_travel", CategoryContents.empty()), context -> false);
     }
 }

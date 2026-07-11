@@ -1,8 +1,9 @@
 package dev.arcforgelab.antimagick.companions;
 
 import dev.arcforgelab.antimagick.api.SuppressionContext;
-import dev.arcforgelab.antimagick.api.SuppressionProfile;
-import dev.arcforgelab.antimagick.api.SuppressionProfileRegistry;
+import dev.arcforgelab.antimagick.api.CategoryContents;
+import dev.arcforgelab.antimagick.api.SuppressionCategory;
+import dev.arcforgelab.antimagick.api.SuppressionCategoryRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -15,7 +16,7 @@ public final class AntiMagickCompanions {
     public static final ResourceLocation BLOOD_ABILITIES = ResourceLocation.fromNamespaceAndPath(MOD_ID, "blood_abilities");
 
     public AntiMagickCompanions(IEventBus modBus, ModContainer container) {
-        SuppressionProfileRegistry.register(new SuppressionProfile(BLOOD_ABILITIES, "profile.antimagick_companions.blood_abilities"), AntiMagickCompanions::matchesCompanions);
+        SuppressionCategoryRegistry.register(new SuppressionCategory(BLOOD_ABILITIES, "category.antimagick_companions.blood_abilities", CategoryContents.empty()), AntiMagickCompanions::matchesCompanions);
     }
 
     private static boolean matchesCompanions(SuppressionContext context) {

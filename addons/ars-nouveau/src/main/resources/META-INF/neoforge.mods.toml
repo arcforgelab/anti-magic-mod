@@ -9,6 +9,9 @@ displayName="${addon_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
+[[mixins]]
+config="antimagick_ars_nouveau.mixins.json"
+
 [[dependencies.antimagick_ars_nouveau]]
 modId="antimagick"
 type="required"

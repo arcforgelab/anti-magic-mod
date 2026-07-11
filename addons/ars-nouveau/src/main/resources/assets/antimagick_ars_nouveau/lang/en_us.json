@@ -1,1 +1,4 @@
-{"category.antimagick_ars_nouveau.ars_spells":"Ars Nouveau Spells"}
+{
+  "category.antimagick_ars_nouveau.spells": "Ars Nouveau spells",
+  "category.antimagick_ars_nouveau.summons": "Ars Nouveau summons"
+}

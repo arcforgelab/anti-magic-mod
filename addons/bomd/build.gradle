@@ -1,0 +1,3 @@
+plugins { id 'java-library'; id 'maven-publish'; id 'net.neoforged.gradle.userdev' version '7.0.192' }
+ext { addon_id = 'antimagick_bomd'; addon_name = 'Anti Magick: Bosses of Mass Destruction'; addon_description = 'Bosses of Mass Destruction integration for Anti Magick.'; target_mod_id = 'bosses_of_mass_destruction'; target_mod_version_range = '[1.3.2,)' }
+apply from: rootProject.file('gradle/addon.gradle')

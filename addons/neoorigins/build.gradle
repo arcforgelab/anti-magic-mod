@@ -1,0 +1,3 @@
+plugins { id 'java-library'; id 'maven-publish'; id 'net.neoforged.gradle.userdev' version '7.0.192' }
+ext { addon_id = 'antimagick_neoorigins'; addon_name = 'Anti Magick: NeoOrigins'; addon_description = 'NeoOrigins integration for Anti Magick.'; target_mod_id = 'neoorigins'; target_mod_version_range = '[2.0.36,)' }
+apply from: rootProject.file('gradle/addon.gradle')

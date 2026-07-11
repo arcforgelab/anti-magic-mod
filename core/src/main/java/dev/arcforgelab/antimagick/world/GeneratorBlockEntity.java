@@ -52,7 +52,14 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         }
     }
 
-    @Override public void onLoad() { super.onLoad(); if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.add(serverLevel, this); }
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        DomeNetworkRegistry.add(serverLevel, this);
+        DomeNetworkRegistry.syncLinkedRelays(serverLevel, this);
+        DomeNetworkRegistry.refresh(serverLevel);
+    }
     @Override public void setRemoved() { if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.remove(serverLevel, this); super.setRemoved(); }
     public void setOwner(UUID value) { if (owner == null) { owner = value; setChanged(); } }
     public boolean isOwner(UUID value) { return owner != null && owner.equals(value); }

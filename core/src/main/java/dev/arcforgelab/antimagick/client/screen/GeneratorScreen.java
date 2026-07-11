@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -26,11 +27,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private final EnumMap<App, AppWindow> windows = new EnumMap<>(App.class);
     private boolean startMenu;
     private boolean sideMap;
-    private boolean dragging;
-    private int dragOffsetX;
-    private int dragOffsetY;
     private long zCounter;
-    private AppWindow draggingWindow;
     private MultiLineEditBox editor;
     private EditBox passwordBox;
     private PanelSnapshotPayload observedSnapshot;
@@ -41,11 +38,8 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         super(menu, inventory, title);
         imageWidth = 348;
         imageHeight = 246;
-        windows.put(App.SYSTEM, new AppWindow(App.SYSTEM, 16, 26, 316, 184));
-        windows.put(App.CONSOLE, new AppWindow(App.CONSOLE, 42, 42, 268, 162));
-        windows.put(App.STATS, new AppWindow(App.STATS, 66, 48, 214, 144));
-        windows.put(App.MAP, new AppWindow(App.MAP, 88, 34, 224, 174));
-        windows.put(App.SETTINGS, new AppWindow(App.SETTINGS, 82, 70, 202, 112));
+        for (App app : App.values()) windows.put(app, new AppWindow(app));
+        for (AppWindow window : windows.values()) maximize(window);
         AppWindow system = windows.get(App.SYSTEM);
         system.open = true;
         system.z = ++zCounter;
@@ -70,7 +64,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     }
 
     private void buildWindowWidgets(AppWindow window) {
-        if (window.z != zCounter) return;
+        if (startMenu || window != activeWindow()) return;
         int x = leftPos + window.x;
         int y = topPos + window.y;
         switch (window.app) {
@@ -137,6 +131,17 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         rebuild();
     }
 
+    private AppWindow activeWindow() {
+        return visibleWindows().stream().max(Comparator.comparingLong(window -> window.z)).orElse(null);
+    }
+
+    private void maximize(AppWindow window) {
+        window.x = 2;
+        window.y = 2;
+        window.width = imageWidth - 4;
+        window.height = imageHeight - TASKBAR_HEIGHT - 4;
+    }
+
     private List<AppWindow> visibleWindows() {
         List<AppWindow> result = new ArrayList<>();
         for (AppWindow window : windows.values()) if (window.open) result.add(window);
@@ -186,39 +191,29 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 if (inside(mouseX, mouseY, leftPos + 4, menuY, 100, 18)) { open(app); return true; }
                 menuY += 20;
             }
+            // The start menu is a modal overlay: clicks never reach the application below it.
+            startMenu = false;
+            rebuild();
+            return true;
         }
+        List<AppWindow> opened = visibleWindows();
+        int taskWidth = taskWidth(opened.size());
         int taskX = leftPos + 62;
-        for (App app : App.values()) {
-            AppWindow taskWindow = windows.get(app);
-            if (taskWindow.open) {
-                if (inside(mouseX, mouseY, taskX, topPos + imageHeight - 20, 52, 16)) { focus(taskWindow); return true; }
-                taskX += 54;
-            }
+        for (AppWindow taskWindow : opened) {
+            if (inside(mouseX, mouseY, taskX, topPos + imageHeight - 20, taskWidth, 16)) { focus(taskWindow); return true; }
+            taskX += taskWidth + 2;
         }
-        List<AppWindow> order = visibleWindows();
-        for (int index = order.size() - 1; index >= 0; index--) {
-            AppWindow window = order.get(index);
+        AppWindow window = activeWindow();
+        if (window != null) {
             int x = leftPos + window.x;
             int y = topPos + window.y;
-            if (mouseX < x || mouseX > x + window.width || mouseY < y || mouseY > y + window.height) continue;
-            if (mouseX >= x + window.width - 16 && mouseY <= y + 16) {
-                close(window);
-                return true;
+            if (inside(mouseX, mouseY, x, y, window.width, window.height)) {
+                if (mouseX >= x + window.width - 16 && mouseY <= y + 16) {
+                    close(window);
+                    return true;
+                }
+                if (handleWindowClick(window, mouseX, mouseY)) return true;
             }
-            if (mouseY <= y + 18) {
-                focus(window);
-                dragging = true;
-                draggingWindow = window;
-                dragOffsetX = (int) mouseX - x;
-                dragOffsetY = (int) mouseY - y;
-                return true;
-            }
-            if (window.z != zCounter) {
-                focus(window);
-                return true;
-            }
-            if (handleWindowClick(window, mouseX, mouseY)) return true;
-            break;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
@@ -247,36 +242,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         return false;
     }
 
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (dragging && draggingWindow != null) {
-            draggingWindow.x = clamp((int) mouseX - leftPos - dragOffsetX, 0, imageWidth - draggingWindow.width);
-            draggingWindow.y = clamp((int) mouseY - topPos - dragOffsetY, 0, imageHeight - TASKBAR_HEIGHT - draggingWindow.height);
-            relayoutInput(draggingWindow);
-            return true;
-        }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (dragging) {
-            dragging = false;
-            draggingWindow = null;
-            return true;
-        }
-        return super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    private int clamp(int value, int minimum, int maximum) { return Math.max(minimum, Math.min(maximum, value)); }
     private boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) { return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height; }
-
-    private void relayoutInput(AppWindow window) {
-        int x = leftPos + window.x;
-        int y = topPos + window.y;
-        if (window.app == App.CONSOLE && editor != null) editor.setPosition(x + 8, y + 26);
-        if (window.app == App.SETTINGS && passwordBox != null) passwordBox.setPosition(x + 10, y + 34);
-    }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -286,7 +252,8 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             renderLock(graphics);
             return;
         }
-        for (AppWindow window : visibleWindows()) renderWindow(graphics, window);
+        AppWindow active = activeWindow();
+        if (active != null) renderWindow(graphics, active);
         renderTaskbar(graphics);
     }
 
@@ -294,14 +261,17 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         int y = topPos + imageHeight - TASKBAR_HEIGHT;
         graphics.fill(leftPos, y, leftPos + imageWidth, topPos + imageHeight, 0xFF245EDC);
         graphics.fill(leftPos, y, leftPos + imageWidth, y + 2, 0xFF6CA5FF);
-        renderControl(graphics, leftPos + 4, y + 3, 54, 16, text("start_menu"), startMenu || false);
+        renderControl(graphics, leftPos + 4, y + 3, 54, 16, text("start_menu"), startMenu);
+        List<AppWindow> opened = visibleWindows();
+        int taskWidth = taskWidth(opened.size());
         int x = leftPos + 62;
-        for (App app : App.values()) {
-            AppWindow window = windows.get(app);
-            if (!window.open) continue;
-            renderControl(graphics, x, y + 3, 52, 16, text(app.name().toLowerCase()), window.z == zCounter);
-            x += 54;
+        AppWindow active = activeWindow();
+        for (AppWindow window : opened) {
+            renderControl(graphics, x, y + 3, taskWidth, 16, text("tab_" + window.app.name().toLowerCase()), window == active);
+            x += taskWidth + 2;
         }
+        String time = serverTime();
+        graphics.drawString(font, time, leftPos + imageWidth - 5 - font.width(time), y + 7, 0xFFFFFFFF, false);
         if (startMenu) {
             int menuY = y - App.values().length * 20;
             graphics.fill(leftPos + 2, menuY - 2, leftPos + 106, y, 0xFF17427D);
@@ -315,9 +285,8 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private void renderWindow(GuiGraphics graphics, AppWindow window) {
         int x = leftPos + window.x;
         int y = topPos + window.y;
-        boolean active = window.z == zCounter;
         graphics.fill(x, y, x + window.width, y + window.height, 0xFF0B346C);
-        graphics.fill(x + 2, y + 2, x + window.width - 2, y + 18, active ? 0xFF2866D9 : 0xFF56769E);
+        graphics.fill(x + 2, y + 2, x + window.width - 2, y + 18, 0xFF2866D9);
         graphics.fill(x + 2, y + 20, x + window.width - 2, y + window.height - 2, 0xFFEAF2FC);
         graphics.fill(x + window.width - 16, y + 3, x + window.width - 4, y + 15, 0xFFDA3D3D);
         graphics.drawCenteredString(font, Component.literal("x"), x + window.width - 10, y + 5, 0xFFFFFFFF);
@@ -417,24 +386,33 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         graphics.drawCenteredString(font, label, x + width / 2, y + Math.max(3, (height - 8) / 2), selected ? 0xFF0B346C : 0xFF18395F);
     }
 
+    private int taskWidth(int openCount) {
+        if (openCount == 0) return 44;
+        int available = imageWidth - 62 - 42 - (openCount - 1) * 2;
+        return Math.max(34, Math.min(52, available / openCount));
+    }
+
+    private String serverTime() {
+        if (minecraft == null || minecraft.level == null) return "--:--";
+        long ticks = Math.floorMod(minecraft.level.getDayTime(), 24_000L);
+        long minutes = (ticks * 1_440L / 24_000L + 360L) % 1_440L;
+        return String.format(Locale.ROOT, "%02d:%02d", minutes / 60L, minutes % 60L);
+    }
+
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) { }
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { super.render(graphics, mouseX, mouseY, partialTick); renderTooltip(graphics, mouseX, mouseY); }
 
     private static final class AppWindow {
         private final App app;
-        private final int width;
-        private final int height;
+        private int width;
+        private int height;
         private int x;
         private int y;
         private long z;
         private boolean open;
 
-        private AppWindow(App app, int x, int y, int width, int height) {
+        private AppWindow(App app) {
             this.app = app;
-            this.x = x;
-            this.y = y;
-            this.width = width;
-            this.height = height;
         }
     }
 

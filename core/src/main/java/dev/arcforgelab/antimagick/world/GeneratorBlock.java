@@ -49,7 +49,7 @@ public final class GeneratorBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator) {
-            if (!generator.isOwner(player.getUUID())) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.antimagick.not_owner"), true);
+            if (!generator.isOwner(player.getUUID()) && !generator.hasPassword()) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.antimagick.not_owner"), true);
             else player.openMenu(generator);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

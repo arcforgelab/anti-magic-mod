@@ -6,10 +6,15 @@ import dev.arcforgelab.antimagick.registry.ModBlockEntities;
 import dev.arcforgelab.antimagick.registry.ModBlocks;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
+import dev.arcforgelab.antimagick.script.ControlScriptEngine;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Base64;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -33,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.network.PacketDistributor;
 import dev.arcforgelab.antimagick.network.ScreenFlashPayload;
+import dev.arcforgelab.antimagick.network.PanelNetwork;
 
 /** Controller for a formed containment shell. The legacy generator ID is intentionally preserved. */
 public final class GeneratorBlockEntity extends BlockEntity implements DomeNode, MenuProvider {
@@ -46,11 +52,18 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     private boolean requestedActive;
     private boolean active;
     private int ticksSinceSave;
+    private String scriptSource = "# A.M. Control Script\n# if energy >= 10000 then start\n# if time >= 13000 then disable teleport\n";
+    private String scriptError = "";
+    private ControlScriptEngine.Program program = emptyProgram();
+    private String passwordSalt = "";
+    private String passwordHash = "";
+    private final Set<UUID> unlockedPlayers = new HashSet<>();
 
     public GeneratorBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.GENERATOR.get(), pos, state); }
 
     public static void tick(Level level, BlockPos pos, BlockState state, GeneratorBlockEntity controller) {
         if (!(level instanceof ServerLevel serverLevel)) return;
+        if (serverLevel.getGameTime() % 20L == 0L) controller.runScript(serverLevel);
         boolean wasActive = controller.active;
         boolean covert = controller.isStructureReady() && controller.hasCompressor();
         boolean shouldRun = controller.isStructureReady() && (covert || controller.requestedActive);
@@ -127,6 +140,26 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
 
     public void setOwner(UUID value) { if (owner == null) { owner = value; setChanged(); } }
     public boolean isOwner(UUID value) { return owner != null && owner.equals(value); }
+    public boolean isAuthorized(Player player) { return isOwner(player.getUUID()) || unlockedPlayers.contains(player.getUUID()); }
+    public boolean hasPassword() { return !passwordHash.isEmpty(); }
+    public boolean unlock(Player player, String password) {
+        if (isOwner(player.getUUID()) || (!passwordHash.isEmpty() && MessageDigest.isEqual(passwordHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII), hash(passwordSalt, password).getBytes(java.nio.charset.StandardCharsets.US_ASCII)))) {
+            unlockedPlayers.add(player.getUUID());
+            return true;
+        }
+        return false;
+    }
+    public boolean setPassword(Player player, String password) {
+        if (!isOwner(player.getUUID()) || password.length() > 64) return false;
+        if (password.isBlank()) { passwordSalt = ""; passwordHash = ""; unlockedPlayers.clear(); setChanged(); return true; }
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        passwordSalt = Base64.getEncoder().encodeToString(salt);
+        passwordHash = hash(passwordSalt, password);
+        unlockedPlayers.clear();
+        setChanged();
+        return true;
+    }
     public void setRadius(int value) {
         int newRadius = Math.clamp(value, 1, AntiMagickConfig.MAX_RADIUS.get());
         if (radius == newRadius) return;
@@ -144,6 +177,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         return isStructureReady() && (hasCompressor() || energy.extractEnergy(cost, true) == cost);
     }
     public void toggleRequestedActive() { if (canStart()) { requestedActive = !requestedActive; setChanged(); } }
+    public void setRequestedActive(boolean value) { if (value ? canStart() : true) { requestedActive = value; setChanged(); } }
     public boolean requestedActive() { return requestedActive; }
     public boolean hasCompressor() {
         if (level == null) return false;
@@ -158,9 +192,33 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         }
         setChanged();
     }
+    public void setProfile(ResourceLocation profile, boolean enabled) {
+        if (profileIds.contains(profile) != enabled) toggleProfile(profile);
+    }
+    public String scriptSource() { return scriptSource; }
+    public String scriptError() { return scriptError; }
+    public boolean setScript(Player player, String source) {
+        if (!isAuthorized(player)) return false;
+        try {
+            program = ControlScriptEngine.compile(source);
+            scriptSource = source;
+            scriptError = "";
+            setChanged();
+            return true;
+        } catch (ControlScriptEngine.ScriptException exception) {
+            scriptError = exception.getMessage();
+            setChanged();
+            return false;
+        }
+    }
     public boolean hasProfile(ResourceLocation profile) { return profileIds.contains(profile); }
     @Override public Component getDisplayName() { return Component.translatable("block.antimagick.generator"); }
-    @Override public GeneratorMenu createMenu(int containerId, Inventory inventory, Player player) { return new GeneratorMenu(containerId, inventory, this); }
+    @Override
+    public GeneratorMenu createMenu(int containerId, Inventory inventory, Player player) {
+        GeneratorMenu menu = new GeneratorMenu(containerId, inventory, this);
+        if (player instanceof ServerPlayer serverPlayer) PanelNetwork.sendSnapshot(serverPlayer, this);
+        return menu;
+    }
     @Override public boolean isDomeActive() { return active && isStructureReady(); }
     @Override public BlockPos center() { return structureCenter(); }
     @Override public int radius() { return radius; }
@@ -189,6 +247,17 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         }
     }
 
+    private void runScript(ServerLevel level) {
+        if (scriptError.isEmpty()) program.execute(this, level, DomeNetworkRegistry.relaysFor(level, this).stream().filter(DomeNetworkRegistry.RelayView::active).toList().size());
+    }
+
+    private static String hash(String salt, String password) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return Base64.getEncoder().encodeToString(digest.digest((salt + password).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -197,6 +266,10 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (owner != null) tag.putUUID("Owner", owner);
         if (structureCenter != null) tag.putLong("StructureCenter", structureCenter.asLong());
         tag.putBoolean("RequestedActive", requestedActive);
+        tag.putString("Script", scriptSource);
+        tag.putString("ScriptError", scriptError);
+        tag.putString("PasswordSalt", passwordSalt);
+        tag.putString("PasswordHash", passwordHash);
         ListTag profiles = new ListTag();
         profileIds.forEach(profile -> profiles.add(StringTag.valueOf(profile.toString())));
         tag.put("ProfileIds", profiles);
@@ -210,6 +283,12 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         structureCenter = tag.contains("StructureCenter") ? BlockPos.of(tag.getLong("StructureCenter")) : null;
         requestedActive = tag.getBoolean("RequestedActive");
+        scriptSource = tag.getString("Script");
+        scriptError = tag.getString("ScriptError");
+        passwordSalt = tag.getString("PasswordSalt");
+        passwordHash = tag.getString("PasswordHash");
+        try { program = ControlScriptEngine.compile(scriptSource); }
+        catch (ControlScriptEngine.ScriptException exception) { scriptError = exception.getMessage(); program = emptyProgram(); }
         profileIds.clear();
         if (tag.contains("ProfileIds", Tag.TAG_LIST)) {
             for (Tag profile : tag.getList("ProfileIds", Tag.TAG_STRING)) {
@@ -229,5 +308,10 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if ((enabled & (1L << 8)) != 0) profileIds.add(CoreProfiles.ENCHANTMENTS);
         if ((enabled & (1L << 9)) != 0) profileIds.add(CoreProfiles.SPAWN_EGGS);
         if ((enabled & (1L << 10)) != 0) profileIds.add(CoreProfiles.DIMENSION_TRAVEL);
+    }
+
+    private static ControlScriptEngine.Program emptyProgram() {
+        try { return ControlScriptEngine.compile(""); }
+        catch (ControlScriptEngine.ScriptException exception) { throw new IllegalStateException(exception); }
     }
 }

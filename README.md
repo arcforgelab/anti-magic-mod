@@ -42,6 +42,32 @@ Normal weapons, tools, bows, shields, food, construction blocks, and technical m
 
 The controller consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
 
+## A.M. OS and scripts
+
+The controller opens the A.M. OS panel. Its desktop provides four working areas:
+
+- **System** changes the radius and enabled profiles.
+- **Console** is a small controller-only script editor.
+- **Stats** shows energy, containment readiness, radius, and relay activity.
+- **Map** renders a top (`X/Z`) or side (`X/Y`) schematic of linked relays and their active coverage circles.
+
+Scripts are intentionally sandboxed: they cannot execute Minecraft commands, alter the world, or access files. A valid script runs once per second, accepts up to 64 lines and 4096 characters, and may only change this controller's state. Commands are case-insensitive:
+
+```text
+# Comments begin with #
+start
+stop
+radius 128
+enable teleport
+disable enchantments
+
+if energy >= 10000 then start
+if time >= 13000 then disable teleport
+if relays == 0 then stop
+```
+
+`energy`, `time`, and `relays` are the available condition values. Profile names are the registered profile identifiers; the `antimagick:` namespace is optional for Core profiles. A controller owner may set or clear an access password in **Settings**. Passwords are stored as a salted one-way hash; the owner always retains access.
+
 ## Configuration
 
 Server settings are generated in `config/antimagick-server.toml`:
@@ -68,6 +94,8 @@ GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads a
 
 ## Русский
 
-**Anti Magick Core** создаёт питаемые энергией купола подавления и управляет только ванильными сверхъестественными механиками: эффектами, зельями, зачарованиями, элитрами, телепортацией, тотемами, яйцами призыва и отдельными способностями существ. Обычные предметы, технические и строительные моды Core не блокирует.
+**Anti Magick Core** создаёт питаемые энергией купола подавления и управляет только ванильными сверхъестественными механиками: зачарованиями, элитрами, телепортацией, тотемами, яйцами призыва и отдельными способностями существ. Зелья, алхимия и эффекты намеренно не входят в Core. Обычные предметы, технические и строительные моды Core не блокирует.
 
 Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.
+
+В контроллере есть экран **A.M. OS**: «Система» для ручного управления, «Консоль» для безопасных сценариев, «Показатели» и схематичная «Карта» ретрансляторов. Сценарий выполняется раз в секунду и может менять только текущий контроллер: включать и выключать поле, менять радиус и профили, а также выполнять эти команды по условиям `energy`, `time` и `relays`. Игровые команды, доступ к файлам и изменение мира из сценария невозможны. В разделе «Настройки» владелец может задать пароль; в сохранении хранится только солёный хеш пароля.

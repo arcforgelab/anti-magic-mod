@@ -9,6 +9,9 @@ import dev.arcforgelab.antimagick.registry.ModMenus;
 import dev.arcforgelab.antimagick.runtime.DomeEvents;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.network.ScreenFlashPayload;
+import dev.arcforgelab.antimagick.network.PanelSnapshotPayload;
+import dev.arcforgelab.antimagick.network.SaveScriptPayload;
+import dev.arcforgelab.antimagick.network.PasswordPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -51,5 +54,9 @@ public final class AntiMagick {
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(ScreenFlashPayload.TYPE, ScreenFlashPayload.STREAM_CODEC, ScreenFlashPayload::handle);
+        event.registrar("1")
+                .playToClient(PanelSnapshotPayload.TYPE, PanelSnapshotPayload.STREAM_CODEC, PanelSnapshotPayload::handle)
+                .playToServer(SaveScriptPayload.TYPE, SaveScriptPayload.STREAM_CODEC, SaveScriptPayload::handle)
+                .playToServer(PasswordPayload.TYPE, PasswordPayload.STREAM_CODEC, PasswordPayload::handle);
     }
 }

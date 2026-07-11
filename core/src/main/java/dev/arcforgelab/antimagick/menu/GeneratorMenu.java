@@ -62,7 +62,7 @@ public final class GeneratorMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (generator == null || !generator.isOwner(player.getUUID())) return false;
+        if (generator == null || !generator.isAuthorized(player)) return false;
         if (id == RADIUS_DOWN) generator.setRadius(generator.radius() - 16);
         else if (id == RADIUS_UP) generator.setRadius(generator.radius() + 16);
         else if (id == TOGGLE_RUN) generator.toggleRequestedActive();
@@ -73,5 +73,6 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    public GeneratorBlockEntity controllerAt(net.minecraft.core.BlockPos position) { return generator != null && generator.getBlockPos().equals(position) ? generator : null; }
     @Override public boolean stillValid(Player player) { return generator == null || !generator.isRemoved() && player.distanceToSqr(generator.getBlockPos().getCenter()) <= 64.0D; }
 }

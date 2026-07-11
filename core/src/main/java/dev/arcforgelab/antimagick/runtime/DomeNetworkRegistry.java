@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.List;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -64,6 +65,17 @@ public final class DomeNetworkRegistry {
             if (node instanceof RelayBlockEntity relay) changed |= relay.syncFrom(generator);
         }
         if (changed) index.bumpRevision();
+    }
+
+    public static synchronized List<RelayView> relaysFor(ServerLevel level, GeneratorBlockEntity generator) {
+        LevelIndex index = LEVELS.get(level);
+        if (index == null) return List.of();
+        return index.nodes.stream()
+                .filter(RelayBlockEntity.class::isInstance)
+                .map(RelayBlockEntity.class::cast)
+                .filter(relay -> relay.isLinkedTo(generator))
+                .map(relay -> new RelayView(relay.getBlockPos(), relay.radius(), relay.isDomeActive()))
+                .toList();
     }
 
     public static synchronized Set<ResourceLocation> profileIdsAt(Entity entity) {
@@ -138,5 +150,6 @@ public final class DomeNetworkRegistry {
     }
 
     private record EntityCache(long position, long revision, Set<ResourceLocation> profiles) {}
+    public record RelayView(BlockPos position, int radius, boolean active) {}
     private DomeNetworkRegistry() {}
 }

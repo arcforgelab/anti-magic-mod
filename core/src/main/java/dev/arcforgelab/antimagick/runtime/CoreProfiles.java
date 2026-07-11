@@ -24,6 +24,7 @@ public final class CoreProfiles {
     public static final ResourceLocation ILLAGER_MAGIC = id("illager_magic");
     public static final ResourceLocation WORLD_TRANSMUTATIONS = id("world_transmutations");
     public static final ResourceLocation ANOMALOUS_EFFECTS = id("anomalous_effects");
+    public static final ResourceLocation DEATH_ARTIFACTS = id("death_artifacts");
 
     public static void bootstrap() {
         register(ENCHANTMENTS, new CategoryContents(List.of(), List.of(), List.of("minecraft:enchantments", "minecraft:stored_enchantments"), List.of(SuppressionAction.ITEM_USE, SuppressionAction.ATTACK)));
@@ -40,6 +41,7 @@ public final class CoreProfiles {
         register(ILLAGER_MAGIC, new CategoryContents(List.of(), List.of("minecraft:vex", "minecraft:evoker_fangs"), List.of("evocation", "wololo"), List.of(SuppressionAction.ENTITY_SPAWN, SuppressionAction.PROJECTILE_SPAWN)));
         register(WORLD_TRANSMUTATIONS, new CategoryContents(List.of(), List.of("minecraft:zombified_piglin", "minecraft:witch", "minecraft:charged_creeper"), List.of("lightning_conversion"), List.of(SuppressionAction.ENTITY_CONVERSION)));
         register(ANOMALOUS_EFFECTS, new CategoryContents(List.of(), List.of(), List.of("minecraft:oozing", "minecraft:infested", "minecraft:weaving", "minecraft:wind_charged"), List.of(SuppressionAction.EFFECT)));
+        register(DEATH_ARTIFACTS, new CategoryContents(List.of("minecraft:enchanted_golden_apple", "minecraft:respawn_anchor", "minecraft:recovery_compass", "minecraft:echo_shard"), List.of(), List.of("respawn_anchor", "death_memory"), List.of(SuppressionAction.ITEM_USE, SuppressionAction.BLOCK_USE)));
     }
 
     private static void register(ResourceLocation id, CategoryContents contents) {

@@ -13,6 +13,7 @@ final class CategoryTags {
     static final TagKey<Item> SOUL_AND_SCULK = item("soul_and_sculk");
     static final TagKey<Item> END_ARTIFACTS = item("end_artifacts");
     static final TagKey<Item> SUPERNATURAL_SPAWNING = item("supernatural_spawning");
+    static final TagKey<Item> DEATH_ARTIFACTS = item("death_artifacts");
     static final TagKey<EntityType<?>> RITUAL_SUMMONING = entity("ritual_summoning");
     static final TagKey<EntityType<?>> SOUL_AND_SCULK_ENTITIES = entity("soul_and_sculk");
     static final TagKey<EntityType<?>> SUPERNATURAL_SPAWNING_ENTITIES = entity("supernatural_spawning");

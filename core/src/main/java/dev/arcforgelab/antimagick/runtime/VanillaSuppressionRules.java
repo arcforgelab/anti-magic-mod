@@ -27,6 +27,7 @@ final class VanillaSuppressionRules {
         if (profile.equals(CoreProfiles.SOUL_AND_SCULK)) return context.action() == SuppressionAction.BLOCK_USE && item != null && item.is(CategoryTags.SOUL_AND_SCULK);
         if (profile.equals(CoreProfiles.END_ARTIFACTS)) return item != null && item.is(CategoryTags.END_ARTIFACTS) && (context.action() == SuppressionAction.ITEM_USE || context.action() == SuppressionAction.BLOCK_USE);
         if (profile.equals(CoreProfiles.SUPERNATURAL_SPAWNING)) return context.action() == SuppressionAction.BLOCK_USE && item != null && item.is(CategoryTags.SUPERNATURAL_SPAWNING);
+        if (profile.equals(CoreProfiles.DEATH_ARTIFACTS)) return item != null && item.is(CategoryTags.DEATH_ARTIFACTS) && (context.action() == SuppressionAction.ITEM_USE || context.action() == SuppressionAction.BLOCK_USE);
         if (context.subject() != null && context.action() == SuppressionAction.ENTITY_SPAWN) {
             EntityType<?> type = context.subject().getType();
             if (profile.equals(CoreProfiles.RITUAL_SUMMONING)) return type.is(CategoryTags.RITUAL_SUMMONING);

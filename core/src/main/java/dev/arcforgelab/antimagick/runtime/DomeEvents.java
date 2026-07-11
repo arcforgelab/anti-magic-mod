@@ -18,12 +18,14 @@ import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** Vanilla-only interception points. Target-mod behaviour belongs in add-ons. */
 public final class DomeEvents {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onItemPickup);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onTeleport);
@@ -48,6 +50,14 @@ public final class DomeEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide) return;
         if (suppressed(SuppressionAction.ATTACK, player, player.getMainHandItem(), event.getTarget())) {
             event.setCanceled(true);
+            notify(player);
+        }
+    }
+
+    private static void onItemPickup(ItemEntityPickupEvent.Pre event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel)) return;
+        if (event.getItemEntity().getItem().isEnchanted() && SuppressionService.isProfileActive(player, CoreProfiles.ENCHANTMENTS)) {
+            event.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
             notify(player);
         }
     }

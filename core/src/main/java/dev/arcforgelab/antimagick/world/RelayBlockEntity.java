@@ -18,6 +18,7 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
     private final EnergyStorage energy = new EnergyStorage(500_000, 50_000, 50_000);
     private BlockPos controller;
     private boolean powered;
+    private int ticksSinceSave;
 
     public RelayBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RELAY.get(), pos, state);
@@ -25,13 +26,19 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
 
     public static void tick(Level level, BlockPos pos, BlockState state, RelayBlockEntity relay) {
         if (level.isClientSide) return;
+        boolean wasPowered = relay.powered;
         relay.powered = level.hasNeighborSignal(pos) && relay.energy.extractEnergy(10, true) == 10;
         if (relay.powered) relay.energy.extractEnergy(10, false);
-        relay.setChanged();
+        if (wasPowered != relay.powered && level instanceof ServerLevel serverLevel) DomeNetworkRegistry.markDirty(serverLevel);
+        if (wasPowered != relay.powered || ++relay.ticksSinceSave >= 20) {
+            relay.ticksSinceSave = 0;
+            relay.setChanged();
+        }
     }
 
     public boolean linkTo(GeneratorBlockEntity generator) {
         controller = generator.getBlockPos();
+        if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.refresh(serverLevel);
         setChanged();
         return true;
     }

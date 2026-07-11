@@ -6,6 +6,7 @@ import dev.arcforgelab.antimagick.registry.ModBlockEntities;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
 import java.util.HashSet;
+import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -32,16 +33,23 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     private UUID networkId = UUID.randomUUID();
     private int radius = 128;
     private final Set<ResourceLocation> profileIds = new HashSet<>();
+    private final Set<ResourceLocation> readOnlyProfileIds = Collections.unmodifiableSet(profileIds);
     private boolean active;
+    private int ticksSinceSave;
 
     public GeneratorBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.GENERATOR.get(), pos, state); }
 
     public static void tick(Level level, BlockPos pos, BlockState state, GeneratorBlockEntity generator) {
         if (level.isClientSide) return;
+        boolean wasActive = generator.active;
         int cost = AntiMagickConfig.FE_PER_TICK.get() + Math.max(1, generator.radius / 16);
         generator.active = level.hasNeighborSignal(pos) && generator.energy.extractEnergy(cost, true) == cost;
         if (generator.active) generator.energy.extractEnergy(cost, false);
-        generator.setChanged();
+        if (wasActive != generator.active && level instanceof ServerLevel serverLevel) DomeNetworkRegistry.markDirty(serverLevel);
+        if (wasActive != generator.active || ++generator.ticksSinceSave >= 20) {
+            generator.ticksSinceSave = 0;
+            generator.setChanged();
+        }
     }
 
     @Override public void onLoad() { super.onLoad(); if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.add(serverLevel, this); }
@@ -49,17 +57,27 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     public void setOwner(UUID value) { if (owner == null) { owner = value; setChanged(); } }
     public boolean isOwner(UUID value) { return owner != null && owner.equals(value); }
     public UUID networkId() { return networkId; }
-    public void setRadius(int value) { radius = Math.clamp(value, 1, AntiMagickConfig.MAX_RADIUS.get()); setChanged(); }
+    public void setRadius(int value) {
+        int newRadius = Math.clamp(value, 1, AntiMagickConfig.MAX_RADIUS.get());
+        if (radius == newRadius) return;
+        radius = newRadius;
+        if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.refresh(serverLevel);
+        setChanged();
+    }
     public int energyStored() { return energy.getEnergyStored(); }
     public EnergyStorage energyStorage() { return energy; }
-    public void toggleProfile(ResourceLocation profile) { if (!profileIds.remove(profile)) profileIds.add(profile); setChanged(); }
+    public void toggleProfile(ResourceLocation profile) {
+        if (!profileIds.remove(profile)) profileIds.add(profile);
+        if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.markDirty(serverLevel);
+        setChanged();
+    }
     public boolean hasProfile(ResourceLocation profile) { return profileIds.contains(profile); }
     @Override public Component getDisplayName() { return Component.translatable("block.antimagick.generator"); }
     @Override public GeneratorMenu createMenu(int containerId, Inventory inventory, Player player) { return new GeneratorMenu(containerId, inventory, this); }
     @Override public boolean isDomeActive() { return active; }
     @Override public BlockPos center() { return worldPosition; }
     @Override public int radius() { return radius; }
-    @Override public Set<ResourceLocation> profileIds() { return Set.copyOf(profileIds); }
+    @Override public Set<ResourceLocation> profileIds() { return readOnlyProfileIds; }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

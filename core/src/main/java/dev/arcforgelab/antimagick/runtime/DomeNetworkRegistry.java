@@ -2,38 +2,128 @@ package dev.arcforgelab.antimagick.runtime;
 
 import dev.arcforgelab.antimagick.world.DomeNode;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 
-/** Keeps only loaded nodes. This avoids ticking or scanning an entire 1024-block sphere. */
+/**
+ * Indexes loaded domes into 128-block cells. Queries inspect only nodes whose bounding square
+ * reaches the entity's cell, then use an exact circle check. This keeps normal entity ticks from
+ * scanning every loaded generator and relay in a dimension.
+ */
 public final class DomeNetworkRegistry {
-    private static final WeakHashMap<ServerLevel, Set<DomeNode>> NODES = new WeakHashMap<>();
+    private static final int CELL_SIZE = 128;
+    private static final WeakHashMap<ServerLevel, LevelIndex> LEVELS = new WeakHashMap<>();
 
     public static synchronized void add(ServerLevel level, DomeNode node) {
-        NODES.computeIfAbsent(level, ignored -> ConcurrentHashMap.newKeySet()).add(node);
+        LevelIndex index = LEVELS.computeIfAbsent(level, ignored -> new LevelIndex());
+        index.nodes.add(node);
+        index.index(node);
+        index.bumpRevision();
     }
 
     public static synchronized void remove(ServerLevel level, DomeNode node) {
-        Set<DomeNode> nodes = NODES.get(level);
-        if (nodes != null) nodes.remove(node);
+        LevelIndex index = LEVELS.get(level);
+        if (index == null) return;
+        index.unindex(node);
+        index.nodes.remove(node);
+        index.bumpRevision();
+    }
+
+    /** Invalidates entity lookups after a node changes active state or selected profiles. */
+    public static synchronized void markDirty(ServerLevel level) {
+        LevelIndex index = LEVELS.get(level);
+        if (index != null) index.bumpRevision();
+    }
+
+    /** Rebuilds coverage after a generator radius or a relay link changes. These changes are rare. */
+    public static synchronized void refresh(ServerLevel level) {
+        LevelIndex index = LEVELS.get(level);
+        if (index == null) return;
+        index.cells.clear();
+        index.coverage.clear();
+        for (DomeNode node : index.nodes) index.index(node);
+        index.bumpRevision();
     }
 
     public static synchronized Set<ResourceLocation> profileIdsAt(Entity entity) {
         if (!(entity.level() instanceof ServerLevel level)) return Set.of();
-        Set<DomeNode> nodes = NODES.getOrDefault(level, Collections.emptySet());
-        Set<ResourceLocation> result = new HashSet<>();
-        for (DomeNode node : nodes) {
-            if (node.isDomeActive() && node.center().distSqr(entity.blockPosition()) <= (double) node.radius() * node.radius()) {
-                result.addAll(node.profileIds());
+        LevelIndex index = LEVELS.get(level);
+        if (index == null) return Set.of();
+
+        long position = entity.blockPosition().asLong();
+        EntityCache cached = index.entityCache.get(entity);
+        if (cached != null && cached.position == position && cached.revision == index.revision) return cached.profiles;
+
+        Set<DomeNode> candidates = index.cells.getOrDefault(cellKey(entity.blockPosition()), Collections.emptySet());
+        Set<ResourceLocation> profiles = new HashSet<>();
+        BlockPos entityPos = entity.blockPosition();
+        for (DomeNode node : candidates) {
+            if (node.isDomeActive() && node.center().distSqr(entityPos) <= (double) node.radius() * node.radius()) {
+                profiles.addAll(node.profileIds());
             }
         }
+
+        Set<ResourceLocation> result = profiles.isEmpty() ? Set.of() : Set.copyOf(profiles);
+        index.entityCache.put(entity, new EntityCache(position, index.revision, result));
         return result;
     }
 
+    private static long cellKey(BlockPos position) {
+        return ChunkPos.asLong(Math.floorDiv(position.getX(), CELL_SIZE), Math.floorDiv(position.getZ(), CELL_SIZE));
+    }
+
+    private static long cellKey(int x, int z) { return ChunkPos.asLong(x, z); }
+
+    private static final class LevelIndex {
+        private final Set<DomeNode> nodes = new HashSet<>();
+        private final Map<Long, Set<DomeNode>> cells = new HashMap<>();
+        private final Map<DomeNode, Set<Long>> coverage = new HashMap<>();
+        private final Map<Entity, EntityCache> entityCache = new WeakHashMap<>();
+        private long revision;
+
+        private void index(DomeNode node) {
+            int radius = node.radius();
+            BlockPos center = node.center();
+            int minX = Math.floorDiv(center.getX() - radius, CELL_SIZE);
+            int maxX = Math.floorDiv(center.getX() + radius, CELL_SIZE);
+            int minZ = Math.floorDiv(center.getZ() - radius, CELL_SIZE);
+            int maxZ = Math.floorDiv(center.getZ() + radius, CELL_SIZE);
+            Set<Long> nodeCoverage = new HashSet<>();
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    long cell = cellKey(x, z);
+                    cells.computeIfAbsent(cell, ignored -> new HashSet<>()).add(node);
+                    nodeCoverage.add(cell);
+                }
+            }
+            coverage.put(node, nodeCoverage);
+        }
+
+        private void unindex(DomeNode node) {
+            Set<Long> nodeCoverage = coverage.remove(node);
+            if (nodeCoverage == null) return;
+            for (long cell : nodeCoverage) {
+                Set<DomeNode> cellNodes = cells.get(cell);
+                if (cellNodes == null) continue;
+                cellNodes.remove(node);
+                if (cellNodes.isEmpty()) cells.remove(cell);
+            }
+        }
+
+        private void bumpRevision() {
+            revision++;
+            entityCache.clear();
+        }
+    }
+
+    private record EntityCache(long position, long revision, Set<ResourceLocation> profiles) {}
     private DomeNetworkRegistry() {}
 }

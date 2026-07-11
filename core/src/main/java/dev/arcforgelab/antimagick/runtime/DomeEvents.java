@@ -19,6 +19,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -36,6 +37,7 @@ public final class DomeEvents {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onProjectileJoin);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onUseTotem);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onLivingDeath);
     }
 
     private static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
@@ -79,8 +81,9 @@ public final class DomeEvents {
 
     private static void onEntityTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity entity) || !(entity.level() instanceof ServerLevel level)) return;
-        boolean suppress = SuppressionService.isSuppressed(new SuppressionContext(SuppressionAction.EFFECT, level, entity, ItemStack.EMPTY, entity));
         UUID id = entity.getUUID();
+        if (entity.getActiveEffects().isEmpty() && !SUSPENDED_EFFECTS.containsKey(id)) return;
+        boolean suppress = SuppressionService.isSuppressed(new SuppressionContext(SuppressionAction.EFFECT, level, entity, ItemStack.EMPTY, entity));
         if (suppress) {
             List<MobEffectInstance> suspended = SUSPENDED_EFFECTS.computeIfAbsent(id, ignored -> new ArrayList<>());
             for (MobEffectInstance effect : List.copyOf(entity.getActiveEffects())) {
@@ -91,6 +94,10 @@ public final class DomeEvents {
             List<MobEffectInstance> suspended = SUSPENDED_EFFECTS.remove(id);
             if (suspended != null) suspended.forEach(entity::addEffect);
         }
+    }
+
+    private static void onLivingDeath(LivingDeathEvent event) {
+        SUSPENDED_EFFECTS.remove(event.getEntity().getUUID());
     }
 
     private static boolean suppressed(SuppressionAction action, ServerPlayer actor, ItemStack item, Entity subject) {

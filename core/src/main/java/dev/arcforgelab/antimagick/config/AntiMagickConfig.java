@@ -16,7 +16,7 @@ public final class AntiMagickConfig {
         builder.pop();
         builder.push("generator");
         MAX_RADIUS = builder.comment("Hard upper bound for a generator radius.").defineInRange("maxRadius", 1024, 1, 1024);
-        FE_PER_TICK = builder.comment("Base FE/t. Radius and relay count add to this cost.").defineInRange("baseFePerTick", 20, 0, 100000);
+        FE_PER_TICK = builder.comment("Base FE/t. The generator radius adds to this cost; each relay consumes 10 FE/t separately.").defineInRange("baseFePerTick", 20, 0, 100000);
         builder.pop();
         SPEC = builder.build();
     }

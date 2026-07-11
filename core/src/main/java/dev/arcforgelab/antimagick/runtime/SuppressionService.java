@@ -21,9 +21,13 @@ public final class SuppressionService {
     }
 
     private static Set<ResourceLocation> activeProfiles(SuppressionContext context) {
-        Set<ResourceLocation> profiles = new HashSet<>();
-        if (context.actor() != null) profiles.addAll(DomeNetworkRegistry.profileIdsAt(context.actor()));
-        if (context.subject() != null) profiles.addAll(DomeNetworkRegistry.profileIdsAt(context.subject()));
+        Set<ResourceLocation> actorProfiles = context.actor() == null ? Set.of() : DomeNetworkRegistry.profileIdsAt(context.actor());
+        if (context.subject() == null || context.subject() == context.actor()) return actorProfiles;
+        Set<ResourceLocation> subjectProfiles = DomeNetworkRegistry.profileIdsAt(context.subject());
+        if (actorProfiles.isEmpty()) return subjectProfiles;
+        if (subjectProfiles.isEmpty()) return actorProfiles;
+        Set<ResourceLocation> profiles = new HashSet<>(actorProfiles);
+        profiles.addAll(subjectProfiles);
         return profiles;
     }
 

@@ -1,0 +1,75 @@
+<p align="center">
+  <img src="icon.png" width="160" alt="Anti Magick generator icon">
+</p>
+
+<h1 align="center">Anti Magick</h1>
+
+<p align="center">Vanilla supernatural controls for NeoForge modpacks.</p>
+
+Anti Magick lets server owners create powered, configurable suppression domes without treating every modded item as magic. The Core module controls only defined vanilla supernatural mechanics. Support for another mod is supplied by a separate optional add-on, so adding or removing an integration cannot make the Core depend on that mod.
+
+**Minecraft:** `1.21.1` · **Loader:** NeoForge · **Java:** 21 · **License:** [MIT](LICENSE)
+
+## Modules
+
+| Module | File | Purpose |
+| --- | --- | --- |
+| Core | `antimagick-0.1.0.jar` | Generator, relay network, GUI, and vanilla profiles. Required. |
+| Bonfires | `antimagick_bonfires-0.1.0.jar` | Suppresses Bonfires travel when its profile is enabled. |
+| Ars Nouveau | `antimagick_ars_nouveau-0.1.0.jar` | Adds a profile for Ars Nouveau spells and entities. |
+| Companions | `antimagick_companions-0.1.0.jar` | Adds a profile for Companions blood abilities and entities. |
+
+Install the Core on both server and clients. Install an add-on only when its target mod is installed on both sides; every add-on requires the Core.
+
+## Core Profiles
+
+- Status effects
+- Potion use
+- Enchanted-item attacks and use
+- Elytra flight
+- Teleportation
+- Dimension travel, including vanilla portals, as a separate option
+- Totems of Undying
+- Spawn eggs
+- Tagged supernatural entity abilities and projectiles
+
+Normal weapons, tools, bows, shields, food, construction blocks, and technical mods are intentionally outside these Core rules. The profile screen is populated from the Core and all installed add-ons, using stable resource IDs rather than enum positions.
+
+## Quick Start
+
+1. Craft and place an **Anti-Magick Generator**. The placing player owns it.
+2. Supply Forge Energy and a redstone signal.
+3. Right-click the generator to set its radius and enable individual profiles.
+4. To extend coverage, use a **Network Linker** on an owned generator and then on a powered relay.
+
+The generator consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
+
+## Configuration
+
+Server settings are generated in `config/antimagick-server.toml`:
+
+- `authorUuid`: UUID that may use the private author key.
+- `maxRadius`: upper radius bound, default `1024`.
+- `baseFePerTick`: base generator power cost, default `20`.
+
+## Development
+
+```bash
+git clone git@github.com:arcforgelab/anti-magic-mod.git
+cd anti-magic-mod
+./gradlew --no-daemon buildAll
+```
+
+The Gradle wrapper pins Gradle `8.13`; Java 21 is required. Build output is written to `core/build/libs/` and `addons/*/build/libs/`.
+
+Third-party integrations register a `SuppressionProfile` and `SuppressionRule` through the public `dev.arcforgelab.antimagick.api` package. The Core stays Java 21-only; Kotlin add-ons should depend on KotlinForForge themselves rather than making it a Core runtime dependency.
+
+## Releases
+
+GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads all module JARs to GitHub Releases. Modrinth and CurseForge publish the Core when their protected variables are configured; add-ons can use separate project variables or be uploaded from the GitHub release artifact.
+
+## Русский
+
+**Anti Magick Core** создаёт питаемые энергией купола подавления и управляет только ванильными сверхъестественными механиками: эффектами, зельями, зачарованиями, элитрами, телепортацией, тотемами, яйцами призыва и отдельными способностями существ. Обычные предметы, технические и строительные моды Core не блокирует.
+
+Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс генератора свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.

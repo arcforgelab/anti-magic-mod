@@ -1,0 +1,38 @@
+base {
+    archivesName = addon_id
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.neoforged.net/releases' }
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    compileOnly project(':core')
+    runtimeOnly project(':core')
+}
+
+tasks.named('processResources', ProcessResources) {
+    def replaceProperties = [
+            addon_id: addon_id,
+            addon_name: addon_name,
+            mod_license: mod_license,
+            mod_version: mod_version,
+            mod_authors: mod_authors,
+            mod_description: addon_description,
+            neo_version: neo_version,
+            target_mod_id: target_mod_id,
+            target_mod_version_range: target_mod_version_range
+    ]
+    inputs.properties(replaceProperties)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(replaceProperties)
+    }
+}

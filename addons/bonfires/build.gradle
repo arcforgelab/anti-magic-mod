@@ -1,0 +1,14 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.192'
+}
+
+ext {
+    addon_id = 'antimagick_bonfires'
+    addon_name = 'Anti Magick: Bonfires'
+    addon_description = 'Bonfires integration for Anti Magick.'
+    target_mod_id = 'bonfires'
+    target_mod_version_range = '[1.2.20,)'
+}
+apply from: rootProject.file('gradle/addon.gradle')

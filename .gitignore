@@ -1,0 +1,16 @@
+.gradle/
+build/
+out/
+run/
+runs/
+*.log
+error.txt
+/1.png
+/2.png
+/3.png
+.idea/
+*.iml
+
+# Local screenshots, logs, crash reports, and other development attachments.
+/dev-materials/*
+!/dev-materials/README.md

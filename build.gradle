@@ -1,0 +1,18 @@
+plugins {
+    id 'base'
+}
+
+allprojects {
+    group = mod_group_id
+    version = mod_version
+}
+
+tasks.named('assemble') {
+    dependsOn subprojects.collect { it.tasks.matching { task -> task.name == 'assemble' } }
+}
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds the Core mod and every official add-on.'
+    dependsOn subprojects.collect { it.tasks.matching { task -> task.name == 'build' } }
+}

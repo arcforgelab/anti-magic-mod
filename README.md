@@ -46,11 +46,11 @@ The controller consumes `baseFePerTick + radius / 16` FE per tick. Each relay co
 
 ## A.M. OS and console
 
-The controller opens the A.M. OS panel. Its desktop provides three working areas:
+The controller opens the A.M. OS panel. Its desktop provides these working areas:
 
 - **Console** is an interactive controller-only command terminal.
-- **Stats** shows energy, containment readiness, radius, and relay activity.
 - **Map** renders a top (`X/Z`) or side (`X/Y`) schematic of linked relays and their active coverage circles.
+- **Settings** manages the controller access password.
 
 The console sends one request to the server when `Enter` is pressed and returns an explicit response. It cannot execute Minecraft commands, alter the world outside the controller, or access files:
 
@@ -95,4 +95,4 @@ GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads a
 
 Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.
 
-В контроллере есть экран **A.M. OS**: интерактивная «Консоль», «Показатели» и схематичная «Карта» ретрансляторов. Консоль сразу выполняет команды только для текущего контроллера: `/start`, `/stop`, `/radius`, `/block`, `/unblock`, `/categories` и `/status`. Каждая команда получает ответ сервера; игровые команды, доступ к файлам и фоновое выполнение сценариев отсутствуют. В разделе «Настройки» владелец может задать пароль; в сохранении хранится только солёный хеш пароля.
+В контроллере есть экран **A.M. OS**: интерактивная «Консоль», схематичная «Карта» ретрансляторов и «Настройки». Консоль сразу выполняет команды только для текущего контроллера: `/start`, `/stop`, `/radius`, `/block`, `/unblock`, `/categories` и `/status`. Для точечного запроса используйте `/status energy`, `/status radius`, `/status field`, `/status relays` или `/status categories`. Каждая команда получает ответ сервера; игровые команды, доступ к файлам и фоновое выполнение сценариев отсутствуют. В разделе «Настройки» владелец может задать пароль; в сохранении хранится только солёный хеш пароля.

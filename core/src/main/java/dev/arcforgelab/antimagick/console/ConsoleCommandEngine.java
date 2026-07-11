@@ -43,7 +43,7 @@ public final class ConsoleCommandEngine {
             case "block" -> ok("/block <категория> - включить подавление категории.");
             case "unblock" -> ok("/unblock <категория> - выключить подавление категории.");
             case "categories" -> ok("/categories - список категорий и их состояний.");
-            case "status" -> ok("/status - актуальные параметры и состояние поля.");
+            case "status" -> ok("/status [field|energy|radius|relays|categories] - общий или точечный статус.");
             case "help" -> ok("/help [команда] - справка по командам.");
             default -> error("Нет справки для /" + words[1] + ".");
         };
@@ -52,7 +52,7 @@ public final class ConsoleCommandEngine {
                 "/start, /stop - управление полем.",
                 "/radius <число> - задать радиус.",
                 "/block <категория>, /unblock <категория> - правила подавления.",
-                "/categories - категории; /status - параметры поля.",
+                "/categories - категории; /status [параметр] - параметры поля.",
                 "/help [команда] - подробная справка."));
     }
 
@@ -102,18 +102,27 @@ public final class ConsoleCommandEngine {
     }
 
     private static Result status(GeneratorBlockEntity controller, ServerLevel level, String[] words) {
-        if (words.length != 1) return error("Синтаксис: /status");
+        if (words.length > 2) return error("Синтаксис: /status [field|energy|radius|relays|categories]");
         int relays = DomeNetworkRegistry.relaysFor(level, controller).size();
         int activeRelays = (int) DomeNetworkRegistry.relaysFor(level, controller).stream().filter(DomeNetworkRegistry.RelayView::active).count();
         int cost = controller.hasCompressor() ? 0 : controller.energyCostPerTick();
+        String field = "Поле: " + (controller.isDomeActive() ? "активно" : "неактивно") + "; запрос: " + (controller.requestedActive() ? "включено" : "выключено") + ".";
+        String structure = "Конструкция: " + (controller.isStructureReady() ? "готова" : "не собрана") + "; компрессор: " + (controller.hasCompressor() ? "обнаружен" : "нет") + ".";
+        String energy = "Энергия: " + controller.energyStored() + " / " + controller.energyCapacity() + " FE; расход: " + cost + " FE/т.";
+        String radius = "Радиус: " + controller.radius() + " / " + AntiMagickConfig.MAX_RADIUS.get() + " блоков.";
+        String relayStatus = "Ретрансляторы: " + activeRelays + " / " + relays + ".";
+        String categories = "Активных категорий: " + controller.profileIds().size() + ".";
+        if (words.length == 2) return switch (words[1].toLowerCase(Locale.ROOT)) {
+            case "field" -> ok(List.of(field, structure));
+            case "energy" -> ok(energy);
+            case "radius" -> ok(radius);
+            case "relays" -> ok(relayStatus);
+            case "categories" -> ok(categories + " Полный список: /categories");
+            default -> error("Неизвестный параметр статуса: " + words[1] + ". Список: /help status");
+        };
         return ok(List.of(
                 "Состояние контроллера:",
-                "Поле: " + (controller.isDomeActive() ? "активно" : "неактивно") + "; запрос: " + (controller.requestedActive() ? "включено" : "выключено") + ".",
-                "Конструкция: " + (controller.isStructureReady() ? "готова" : "не собрана") + "; компрессор: " + (controller.hasCompressor() ? "обнаружен" : "нет") + ".",
-                "Энергия: " + controller.energyStored() + " / " + controller.energyCapacity() + " FE; расход: " + cost + " FE/т.",
-                "Радиус: " + controller.radius() + " / " + AntiMagickConfig.MAX_RADIUS.get() + " блоков.",
-                "Ретрансляторы: " + activeRelays + " / " + relays + ".",
-                "Активных категорий: " + controller.profileIds().size() + "."));
+                field, structure, energy, radius, relayStatus, categories));
     }
 
     private static ResourceLocation resolveCategory(String raw) {

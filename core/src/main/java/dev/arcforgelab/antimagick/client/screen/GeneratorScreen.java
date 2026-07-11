@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Windows XP inspired controller desktop. Server packets remain authoritative. */
 public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
-    private enum App { CONSOLE, STATS, MAP, SETTINGS }
+    private enum App { CONSOLE, MAP, SETTINGS }
 
     private static final int TASKBAR_HEIGHT = 22;
     private final EnumMap<App, AppWindow> windows = new EnumMap<>(App.class);
@@ -77,7 +77,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 passwordBox.setMaxLength(64);
                 addRenderableWidget(passwordBox);
             }
-            case STATS -> { }
         }
     }
 
@@ -226,7 +225,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 if (inside(mouseX, mouseY, x + 10, y + 62, 112, 17)) { sendPassword((byte) 0); return true; }
                 if (inside(mouseX, mouseY, x + 128, y + 62, 62, 17)) { sendPassword((byte) 2); return true; }
             }
-            case STATS -> { }
         }
         return false;
     }
@@ -299,7 +297,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         graphics.drawString(font, text(window.app.name().toLowerCase()), x + 7, y + 6, 0xFFFFFFFF, false);
         switch (window.app) {
             case CONSOLE -> renderConsole(graphics, x, y, window);
-            case STATS -> renderStats(graphics, x, y);
             case MAP -> renderMap(graphics, x, y, window);
             case SETTINGS -> renderSettings(graphics, x, y);
         }
@@ -343,17 +340,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         }
         result.add(new ConsoleLine(remaining, line.color()));
         return result;
-    }
-
-    private void renderStats(GuiGraphics graphics, int x, int y) {
-        PanelSnapshotPayload snapshot = PanelClientState.snapshot();
-        int relayCount = snapshot == null ? 0 : snapshot.relays().size();
-        int activeRelays = snapshot == null ? 0 : (int) snapshot.relays().stream().filter(RelayMapEntry::active).count();
-        graphics.drawString(font, text("field_status"), x + 10, y + 28, 0xFF18395F, false);
-        graphics.drawString(font, Component.translatable("gui.antimagick.energy", menu.energy()), x + 10, y + 48, 0xFF18395F, false);
-        graphics.drawString(font, Component.translatable("gui.antimagick.radius", menu.radius()), x + 10, y + 64, 0xFF18395F, false);
-        graphics.drawString(font, text(menu.formed() ? "containment_ready" : "containment_incomplete"), x + 10, y + 80, menu.formed() ? 0xFF168A25 : 0xFFB82E2E, false);
-        graphics.drawString(font, Component.translatable("gui.antimagick.os.relays", activeRelays, relayCount), x + 10, y + 96, 0xFF18395F, false);
     }
 
     private void renderSettings(GuiGraphics graphics, int x, int y) {

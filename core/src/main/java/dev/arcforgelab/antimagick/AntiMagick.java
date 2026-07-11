@@ -10,7 +10,8 @@ import dev.arcforgelab.antimagick.runtime.DomeEvents;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.network.ScreenFlashPayload;
 import dev.arcforgelab.antimagick.network.PanelSnapshotPayload;
-import dev.arcforgelab.antimagick.network.SaveScriptPayload;
+import dev.arcforgelab.antimagick.network.ConsoleCommandPayload;
+import dev.arcforgelab.antimagick.network.ConsoleResponsePayload;
 import dev.arcforgelab.antimagick.network.PasswordPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -53,10 +54,11 @@ public final class AntiMagick {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(ScreenFlashPayload.TYPE, ScreenFlashPayload.STREAM_CODEC, ScreenFlashPayload::handle);
-        event.registrar("1")
+        event.registrar("2").playToClient(ScreenFlashPayload.TYPE, ScreenFlashPayload.STREAM_CODEC, ScreenFlashPayload::handle);
+        event.registrar("2")
                 .playToClient(PanelSnapshotPayload.TYPE, PanelSnapshotPayload.STREAM_CODEC, PanelSnapshotPayload::handle)
-                .playToServer(SaveScriptPayload.TYPE, SaveScriptPayload.STREAM_CODEC, SaveScriptPayload::handle)
+                .playToClient(ConsoleResponsePayload.TYPE, ConsoleResponsePayload.STREAM_CODEC, ConsoleResponsePayload::handle)
+                .playToServer(ConsoleCommandPayload.TYPE, ConsoleCommandPayload.STREAM_CODEC, ConsoleCommandPayload::handle)
                 .playToServer(PasswordPayload.TYPE, PasswordPayload.STREAM_CODEC, PasswordPayload::handle);
     }
 }

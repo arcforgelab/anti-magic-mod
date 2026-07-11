@@ -1,0 +1,130 @@
+package dev.arcforgelab.antimagick.console;
+
+import dev.arcforgelab.antimagick.AntiMagick;
+import dev.arcforgelab.antimagick.api.SuppressionCategory;
+import dev.arcforgelab.antimagick.api.SuppressionCategoryRegistry;
+import dev.arcforgelab.antimagick.config.AntiMagickConfig;
+import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
+import dev.arcforgelab.antimagick.world.GeneratorBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+
+/** Parses one interactive console request. Commands never execute Minecraft commands or scripts. */
+public final class ConsoleCommandEngine {
+    public static Result execute(GeneratorBlockEntity controller, ServerLevel level, String raw) {
+        String input = raw.trim();
+        if (input.isEmpty()) return error("Введите команду. Список: /help");
+        if (!input.startsWith("/")) return error("Команда должна начинаться с '/'. Список: /help");
+        String[] words = input.substring(1).trim().split("\\s+");
+        if (words.length == 0 || words[0].isEmpty()) return error("Введите команду. Список: /help");
+        String command = words[0].toLowerCase(Locale.ROOT);
+        return switch (command) {
+            case "help" -> help(words);
+            case "start" -> start(controller, words);
+            case "stop" -> stop(controller, words);
+            case "radius" -> radius(controller, words);
+            case "block" -> category(controller, words, true);
+            case "unblock" -> category(controller, words, false);
+            case "categories" -> categories(controller, words);
+            case "status" -> status(controller, level, words);
+            default -> error("Неизвестная команда: /" + words[0] + ". Список: /help");
+        };
+    }
+
+    private static Result help(String[] words) {
+        if (words.length > 2) return error("Синтаксис: /help [команда]");
+        if (words.length == 2) return switch (words[1].toLowerCase(Locale.ROOT)) {
+            case "start" -> ok("/start - запросить запуск поля.");
+            case "stop" -> ok("/stop - немедленно остановить поле.");
+            case "radius" -> ok("/radius <1..maxRadius> - установить радиус в блоках.");
+            case "block" -> ok("/block <категория> - включить подавление категории.");
+            case "unblock" -> ok("/unblock <категория> - выключить подавление категории.");
+            case "categories" -> ok("/categories - список категорий и их состояний.");
+            case "status" -> ok("/status - актуальные параметры и состояние поля.");
+            case "help" -> ok("/help [команда] - справка по командам.");
+            default -> error("Нет справки для /" + words[1] + ".");
+        };
+        return ok(List.of(
+                "Доступные команды:",
+                "/start, /stop - управление полем.",
+                "/radius <число> - задать радиус.",
+                "/block <категория>, /unblock <категория> - правила подавления.",
+                "/categories - категории; /status - параметры поля.",
+                "/help [команда] - подробная справка."));
+    }
+
+    private static Result start(GeneratorBlockEntity controller, String[] words) {
+        if (words.length != 1) return error("Синтаксис: /start");
+        if (!controller.isStructureReady()) return error("Запуск невозможен: удерживающая конструкция не собрана.");
+        if (!controller.canStart()) return error("Запуск невозможен: недостаточно FE.");
+        controller.setRequestedActive(true);
+        return ok("Запуск поля запрошен.");
+    }
+
+    private static Result stop(GeneratorBlockEntity controller, String[] words) {
+        if (words.length != 1) return error("Синтаксис: /stop");
+        controller.setRequestedActive(false);
+        return ok("Поле остановлено.");
+    }
+
+    private static Result radius(GeneratorBlockEntity controller, String[] words) {
+        if (words.length != 2) return error("Синтаксис: /radius <число>");
+        int value;
+        try { value = Integer.parseInt(words[1]); }
+        catch (NumberFormatException exception) { return error("Радиус должен быть целым числом."); }
+        int maximum = AntiMagickConfig.MAX_RADIUS.get();
+        if (value < 1 || value > maximum) return error("Радиус должен быть в диапазоне 1.." + maximum + ".");
+        controller.setRadius(value);
+        return ok("Радиус установлен: " + value + " блоков.");
+    }
+
+    private static Result category(GeneratorBlockEntity controller, String[] words, boolean blocked) {
+        String syntax = blocked ? "/block <категория>" : "/unblock <категория>";
+        if (words.length != 2) return error("Синтаксис: " + syntax);
+        ResourceLocation id = resolveCategory(words[1]);
+        if (id == null) return error("Категория не найдена: " + words[1] + ". Список: /categories");
+        controller.setCategory(id, blocked);
+        return ok("Категория " + id + (blocked ? " включена." : " выключена."));
+    }
+
+    private static Result categories(GeneratorBlockEntity controller, String[] words) {
+        if (words.length != 1) return error("Синтаксис: /categories");
+        List<String> lines = new ArrayList<>();
+        lines.add("Категории:");
+        for (SuppressionCategory category : SuppressionCategoryRegistry.categories()) {
+            String id = category.id().getNamespace().equals(AntiMagick.MOD_ID) ? category.id().getPath() : category.id().toString();
+            lines.add((controller.hasProfile(category.id()) ? "[ВКЛ] " : "[ВЫКЛ] ") + id);
+        }
+        return ok(lines);
+    }
+
+    private static Result status(GeneratorBlockEntity controller, ServerLevel level, String[] words) {
+        if (words.length != 1) return error("Синтаксис: /status");
+        int relays = DomeNetworkRegistry.relaysFor(level, controller).size();
+        int activeRelays = (int) DomeNetworkRegistry.relaysFor(level, controller).stream().filter(DomeNetworkRegistry.RelayView::active).count();
+        int cost = controller.hasCompressor() ? 0 : controller.energyCostPerTick();
+        return ok(List.of(
+                "Состояние контроллера:",
+                "Поле: " + (controller.isDomeActive() ? "активно" : "неактивно") + "; запрос: " + (controller.requestedActive() ? "включено" : "выключено") + ".",
+                "Конструкция: " + (controller.isStructureReady() ? "готова" : "не собрана") + "; компрессор: " + (controller.hasCompressor() ? "обнаружен" : "нет") + ".",
+                "Энергия: " + controller.energyStored() + " / " + controller.energyCapacity() + " FE; расход: " + cost + " FE/т.",
+                "Радиус: " + controller.radius() + " / " + AntiMagickConfig.MAX_RADIUS.get() + " блоков.",
+                "Ретрансляторы: " + activeRelays + " / " + relays + ".",
+                "Активных категорий: " + controller.profileIds().size() + "."));
+    }
+
+    private static ResourceLocation resolveCategory(String raw) {
+        ResourceLocation id = raw.contains(":") ? ResourceLocation.tryParse(raw) : ResourceLocation.tryParse(AntiMagick.MOD_ID + ":" + raw);
+        return id != null && SuppressionCategoryRegistry.get(id) != null ? id : null;
+    }
+
+    private static Result ok(String line) { return ok(List.of(line)); }
+    private static Result ok(List<String> lines) { return new Result(true, List.copyOf(lines)); }
+    private static Result error(String line) { return new Result(false, List.of(line)); }
+
+    public record Result(boolean success, List<String> lines) {}
+    private ConsoleCommandEngine() {}
+}

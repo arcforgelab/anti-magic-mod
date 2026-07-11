@@ -11,12 +11,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.List;
 
-public record PanelSnapshotPayload(BlockPos controller, String script, String scriptError, boolean passwordSet, boolean authorized, List<RelayMapEntry> relays) implements CustomPacketPayload {
+public record PanelSnapshotPayload(BlockPos controller, boolean passwordSet, boolean authorized, List<RelayMapEntry> relays) implements CustomPacketPayload {
     public static final Type<PanelSnapshotPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AntiMagick.MOD_ID, "panel_snapshot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PanelSnapshotPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, PanelSnapshotPayload::controller,
-            ByteBufCodecs.stringUtf8(4096), PanelSnapshotPayload::script,
-            ByteBufCodecs.stringUtf8(512), PanelSnapshotPayload::scriptError,
             ByteBufCodecs.BOOL, PanelSnapshotPayload::passwordSet,
             ByteBufCodecs.BOOL, PanelSnapshotPayload::authorized,
             RelayMapEntry.STREAM_CODEC.apply(ByteBufCodecs.list(256)), PanelSnapshotPayload::relays,

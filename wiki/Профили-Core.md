@@ -1,6 +1,6 @@
 # Категории Core
 
-Core использует стабильные идентификаторы категорий. Они сохраняются в контроллере и импортируются в сценариях.
+Core использует стабильные идентификаторы категорий. Они сохраняются в контроллере и управляются командами консоли.
 
 | Идентификатор | Что подавляется |
 | --- | --- |
@@ -27,39 +27,23 @@ Core использует стабильные идентификаторы ка
 - Аддоны добавляют собственные категории без изменения этого списка.
 - Элитры, обычные зелья, сон, естественный спавн и другие физические либо базовые механики не входят в Core.
 
-## Полный сценарий ванильного подавления
+## Полный набор команд ванильного подавления
 
 ```text
-import antimagick:enchantments as Enchantments
-import antimagick:teleport as Teleport
-import antimagick:dimension_travel as Dimensions
-import antimagick:totems as Totems
-import antimagick:spawn_eggs as Summons
-import antimagick:entity_abilities as Abilities
-import antimagick:arcane_devices as Devices
-import antimagick:ritual_summoning as Rituals
-import antimagick:soul_and_sculk as Sculk
-import antimagick:end_artifacts as End
-import antimagick:supernatural_spawning as Spawning
-import antimagick:illager_magic as Illagers
-import antimagick:world_transmutations as Transformations
-import antimagick:anomalous_effects as Effects
-import antimagick:death_artifacts as Death
-
-block Enchantments
-block Teleport
-block Dimensions
-block Totems
-block Summons
-block Abilities
-block Devices
-block Rituals
-block Sculk
-block End
-block Spawning
-block Illagers
-block Transformations
-block Effects
-block Death
-start
+/block enchantments
+/block teleport
+/block dimension_travel
+/block totems
+/block spawn_eggs
+/block entity_abilities
+/block arcane_devices
+/block ritual_summoning
+/block soul_and_sculk
+/block end_artifacts
+/block supernatural_spawning
+/block illager_magic
+/block world_transmutations
+/block anomalous_effects
+/block death_artifacts
+/start
 ```

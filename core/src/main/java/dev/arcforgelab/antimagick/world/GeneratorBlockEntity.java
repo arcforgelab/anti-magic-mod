@@ -6,7 +6,6 @@ import dev.arcforgelab.antimagick.registry.ModBlockEntities;
 import dev.arcforgelab.antimagick.registry.ModBlocks;
 import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
-import dev.arcforgelab.antimagick.script.ControlScriptEngine;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -43,7 +42,6 @@ import dev.arcforgelab.antimagick.network.PanelNetwork;
 /** Controller for a formed containment shell. The legacy generator ID is intentionally preserved. */
 public final class GeneratorBlockEntity extends BlockEntity implements DomeNode, MenuProvider {
     private static final int CAPACITY = 2_000_000;
-    private static final String LEGACY_SCRIPT_TEMPLATE = "# A.M. Control Script\n# if energy >= 10000 then start\n# if time >= 13000 then disable teleport\n";
     private final EnergyStorage energy = new EnergyStorage(CAPACITY, 100_000, 100_000);
     private UUID owner;
     private int radius = 128;
@@ -53,9 +51,6 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     private boolean requestedActive;
     private boolean active;
     private int ticksSinceSave;
-    private String scriptSource = "";
-    private String scriptError = "";
-    private ControlScriptEngine.Program program = emptyProgram();
     private String passwordSalt = "";
     private String passwordHash = "";
     private final Set<UUID> unlockedPlayers = new HashSet<>();
@@ -64,7 +59,6 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
 
     public static void tick(Level level, BlockPos pos, BlockState state, GeneratorBlockEntity controller) {
         if (!(level instanceof ServerLevel serverLevel)) return;
-        if (serverLevel.getGameTime() % 20L == 0L) controller.runScript(serverLevel);
         boolean wasActive = controller.active;
         boolean covert = controller.isStructureReady() && controller.hasCompressor();
         boolean shouldRun = controller.isStructureReady() && (covert || controller.requestedActive);
@@ -172,6 +166,8 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         setChanged();
     }
     public int energyStored() { return energy.getEnergyStored(); }
+    public int energyCapacity() { return CAPACITY; }
+    public int energyCostPerTick() { return AntiMagickConfig.FE_PER_TICK.get() + Math.max(1, radius / 16); }
     public EnergyStorage energyStorage() { return energy; }
     public boolean canStart() {
         int cost = AntiMagickConfig.FE_PER_TICK.get() + Math.max(1, radius / 16);
@@ -197,25 +193,9 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (profileIds.contains(profile) != enabled) toggleProfile(profile);
     }
 
-    /** Script-facing category mutator. Category IDs are persisted as the dome's active rule set. */
+    /** Console-facing category mutator. Category IDs are persisted as the dome's active rule set. */
     public void setCategory(ResourceLocation category, boolean blocked) {
         setProfile(category, blocked);
-    }
-    public String scriptSource() { return scriptSource; }
-    public String scriptError() { return scriptError; }
-    public boolean setScript(Player player, String source) {
-        if (!isAuthorized(player)) return false;
-        try {
-            program = ControlScriptEngine.compile(source);
-            scriptSource = source;
-            scriptError = "";
-            setChanged();
-            return true;
-        } catch (ControlScriptEngine.ScriptException exception) {
-            scriptError = exception.getMessage();
-            setChanged();
-            return false;
-        }
     }
     public boolean hasProfile(ResourceLocation profile) { return profileIds.contains(profile); }
     @Override public Component getDisplayName() { return Component.translatable("block.antimagick.generator"); }
@@ -253,10 +233,6 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         }
     }
 
-    private void runScript(ServerLevel level) {
-        if (scriptError.isEmpty()) program.execute(this, level, DomeNetworkRegistry.relaysFor(level, this).stream().filter(DomeNetworkRegistry.RelayView::active).toList().size());
-    }
-
     private static String hash(String salt, String password) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -272,8 +248,6 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (owner != null) tag.putUUID("Owner", owner);
         if (structureCenter != null) tag.putLong("StructureCenter", structureCenter.asLong());
         tag.putBoolean("RequestedActive", requestedActive);
-        tag.putString("Script", scriptSource);
-        tag.putString("ScriptError", scriptError);
         tag.putString("PasswordSalt", passwordSalt);
         tag.putString("PasswordHash", passwordHash);
         ListTag profiles = new ListTag();
@@ -289,13 +263,8 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         structureCenter = tag.contains("StructureCenter") ? BlockPos.of(tag.getLong("StructureCenter")) : null;
         requestedActive = tag.getBoolean("RequestedActive");
-        scriptSource = tag.getString("Script");
-        if (LEGACY_SCRIPT_TEMPLATE.equals(scriptSource)) scriptSource = "";
-        scriptError = tag.getString("ScriptError");
         passwordSalt = tag.getString("PasswordSalt");
         passwordHash = tag.getString("PasswordHash");
-        try { program = ControlScriptEngine.compile(scriptSource); }
-        catch (ControlScriptEngine.ScriptException exception) { scriptError = exception.getMessage(); program = emptyProgram(); }
         profileIds.clear();
         if (tag.contains("ProfileIds", Tag.TAG_LIST)) {
             for (Tag profile : tag.getList("ProfileIds", Tag.TAG_STRING)) {
@@ -316,8 +285,4 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if ((enabled & (1L << 10)) != 0) profileIds.add(CoreProfiles.DIMENSION_TRAVEL);
     }
 
-    private static ControlScriptEngine.Program emptyProgram() {
-        try { return ControlScriptEngine.compile(""); }
-        catch (ControlScriptEngine.ScriptException exception) { throw new IllegalStateException(exception); }
-    }
 }

@@ -1,5 +1,6 @@
 package dev.arcforgelab.antimagick.network;
 
+import dev.arcforgelab.antimagick.console.ConsoleCommandEngine;
 import dev.arcforgelab.antimagick.menu.GeneratorMenu;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
 import dev.arcforgelab.antimagick.world.GeneratorBlockEntity;
@@ -12,14 +13,19 @@ public final class PanelNetwork {
     public static void sendSnapshot(ServerPlayer player, GeneratorBlockEntity controller) {
         List<RelayMapEntry> relays = DomeNetworkRegistry.relaysFor(player.serverLevel(), controller).stream()
                 .map(view -> new RelayMapEntry(view.position(), view.radius(), view.active())).toList();
-        PacketDistributor.sendToPlayer(player, new PanelSnapshotPayload(controller.getBlockPos(), controller.scriptSource(), controller.scriptError(), controller.hasPassword(), controller.isAuthorized(player), relays));
+        PacketDistributor.sendToPlayer(player, new PanelSnapshotPayload(controller.getBlockPos(), controller.hasPassword(), controller.isAuthorized(player), relays));
     }
 
-    static void saveScript(IPayloadContext context, SaveScriptPayload payload) {
+    static void consoleCommand(IPayloadContext context, ConsoleCommandPayload payload) {
         if (!(context.player() instanceof ServerPlayer player) || !(player.containerMenu instanceof GeneratorMenu menu)) return;
         GeneratorBlockEntity controller = menu.controllerAt(payload.controller());
         if (controller == null) return;
-        controller.setScript(player, payload.source());
+        if (!controller.isAuthorized(player)) {
+            PacketDistributor.sendToPlayer(player, new ConsoleResponsePayload(payload.controller(), false, List.of("Доступ к контроллеру запрещён.")));
+            return;
+        }
+        ConsoleCommandEngine.Result result = ConsoleCommandEngine.execute(controller, player.serverLevel(), payload.command());
+        PacketDistributor.sendToPlayer(player, new ConsoleResponsePayload(payload.controller(), result.success(), result.lines()));
         sendSnapshot(player, controller);
     }
 

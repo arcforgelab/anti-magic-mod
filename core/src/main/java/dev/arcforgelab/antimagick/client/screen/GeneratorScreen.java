@@ -2,10 +2,11 @@ package dev.arcforgelab.antimagick.client.screen;
 
 import dev.arcforgelab.antimagick.client.PanelClientState;
 import dev.arcforgelab.antimagick.menu.GeneratorMenu;
+import dev.arcforgelab.antimagick.network.ConsoleCommandPayload;
+import dev.arcforgelab.antimagick.network.ConsoleResponsePayload;
 import dev.arcforgelab.antimagick.network.PanelSnapshotPayload;
 import dev.arcforgelab.antimagick.network.PasswordPayload;
 import dev.arcforgelab.antimagick.network.RelayMapEntry;
-import dev.arcforgelab.antimagick.network.SaveScriptPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -13,7 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,11 +28,11 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private boolean startMenu;
     private boolean sideMap;
     private long zCounter;
-    private MultiLineEditBox editor;
+    private EditBox consoleInput;
     private EditBox passwordBox;
     private PanelSnapshotPayload observedSnapshot;
-    private String consoleDraft = "";
-    private boolean consoleDirty;
+    private final List<ConsoleLine> consoleHistory = new ArrayList<>();
+    private int consoleScroll;
 
     public GeneratorScreen(GeneratorMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -50,7 +50,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
 
     private void rebuild() {
         observedSnapshot = PanelClientState.snapshot();
-        editor = null;
+        consoleInput = null;
         passwordBox = null;
         clearWidgets();
         if (locked()) {
@@ -66,11 +66,10 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         int y = topPos + window.y;
         switch (window.app) {
             case CONSOLE -> {
-                editor = new ConsoleEditor(font, x + 8, y + 26, window.width - 16, window.height - 54, Component.empty(), text("script_editor"));
-                editor.setCharacterLimit(4096);
-                editor.setValue(consoleDirty ? consoleDraft : script());
-                editor.setValueListener(value -> { consoleDraft = value; consoleDirty = true; });
-                addRenderableWidget(editor);
+                consoleInput = new ConsoleInput(x + 8, y + window.height - 24, window.width - 16, 16);
+                consoleInput.setMaxLength(256);
+                consoleInput.setFocused(true);
+                addRenderableWidget(consoleInput);
             }
             case MAP -> { }
             case SETTINGS -> {
@@ -88,13 +87,18 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         addRenderableWidget(passwordBox);
     }
 
-    private void saveScript() {
+    private void submitConsoleCommand() {
         PanelSnapshotPayload snapshot = PanelClientState.snapshot();
-        if (snapshot != null && editor != null) {
-            consoleDraft = editor.getValue();
-            consoleDirty = false;
-            PacketDistributor.sendToServer(new SaveScriptPayload(snapshot.controller(), consoleDraft));
+        if (consoleInput == null) return;
+        String command = consoleInput.getValue();
+        consoleHistory.add(new ConsoleLine("> " + command, 0xFF18395F));
+        consoleScroll = 0;
+        consoleInput.setValue("");
+        if (snapshot == null) {
+            consoleHistory.add(new ConsoleLine("Контроллер ещё не ответил. Повторите запрос.", 0xFFB82E2E));
+            return;
         }
+        PacketDistributor.sendToServer(new ConsoleCommandPayload(snapshot.controller(), command));
     }
 
     private void sendPassword(byte mode) {
@@ -119,7 +123,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
 
     private void close(AppWindow window) {
         window.open = false;
-        if (window.app == App.CONSOLE && editor != null) consoleDraft = editor.getValue();
         rebuild();
     }
 
@@ -146,18 +149,19 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         return snapshot != null && snapshot.passwordSet() && !snapshot.authorized();
     }
 
-    private String script() {
-        PanelSnapshotPayload snapshot = PanelClientState.snapshot();
-        return snapshot == null ? "" : snapshot.script();
-    }
-
     private Component text(String key) { return Component.translatable("gui.antimagick.os." + key); }
 
     @Override
     protected void containerTick() {
         super.containerTick();
+        PanelSnapshotPayload snapshot = PanelClientState.snapshot();
+        for (ConsoleResponsePayload response : PanelClientState.drainConsoleResponses()) {
+            if (snapshot == null || !response.controller().equals(snapshot.controller())) continue;
+            int color = response.success() ? 0xFF168A25 : 0xFFB82E2E;
+            for (String line : response.lines()) consoleHistory.add(new ConsoleLine(line, color));
+            consoleScroll = 0;
+        }
         if (PanelClientState.snapshot() != observedSnapshot) {
-            if (!consoleDirty) consoleDraft = script();
             rebuild();
             return;
         }
@@ -214,9 +218,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         int x = leftPos + window.x;
         int y = topPos + window.y;
         switch (window.app) {
-            case CONSOLE -> {
-                if (inside(mouseX, mouseY, x + window.width - 66, y + window.height - 23, 58, 16)) { saveScript(); return true; }
-            }
+            case CONSOLE -> { }
             case MAP -> {
                 if (inside(mouseX, mouseY, x + window.width - 55, y + 24, 47, 16)) { sideMap = !sideMap; return true; }
             }
@@ -230,6 +232,23 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     }
 
     private boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) { return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height; }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        AppWindow active = activeWindow();
+        if (active != null && active.app == App.CONSOLE) {
+            int x = leftPos + active.x + 8;
+            int y = topPos + active.y + 26;
+            int height = active.height - 56;
+            if (inside(mouseX, mouseY, x, y, active.width - 16, height)) {
+                int visible = Math.max(1, height / 10);
+                int maximum = Math.max(0, consoleDisplayLines(active.width - 24).size() - visible);
+                consoleScroll = Math.clamp(consoleScroll + (scrollY > 0 ? 2 : -2), 0, maximum);
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -287,12 +306,43 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     }
 
     private void renderConsole(GuiGraphics graphics, int x, int y, AppWindow window) {
-        PanelSnapshotPayload snapshot = PanelClientState.snapshot();
-        String message = snapshot == null ? "Waiting for controller" : snapshot.scriptError().isEmpty() ? "Runs once per second" : snapshot.scriptError();
-        graphics.drawString(font, Component.literal(message), x + 8, y + window.height - 20, snapshot != null && !snapshot.scriptError().isEmpty() ? 0xFFB82E2E : 0xFF168A25, false);
-        String counter = consoleDraft.length() + " / 4096";
-        graphics.drawString(font, counter, x + window.width - 8 - font.width(counter), y + window.height - 20, 0xFF526A82, false);
-        renderControl(graphics, x + window.width - 66, y + window.height - 23, 58, 16, text("save"), false);
+        int logX = x + 8;
+        int logY = y + 26;
+        int logWidth = window.width - 16;
+        int logHeight = window.height - 56;
+        graphics.fill(logX, logY, logX + logWidth, logY + logHeight, 0xFF102B4D);
+        List<ConsoleLine> lines = consoleDisplayLines(logWidth - 8);
+        int visible = Math.max(1, logHeight / 10);
+        int start = Math.max(0, lines.size() - visible - consoleScroll);
+        int end = Math.min(lines.size(), start + visible);
+        int lineY = logY + 4;
+        for (int index = start; index < end; index++) {
+            ConsoleLine line = lines.get(index);
+            graphics.drawString(font, line.text(), logX + 4, lineY, line.color(), false);
+            lineY += 10;
+        }
+        graphics.drawString(font, Component.literal(">"), logX + 2, y + window.height - 20, 0xFF168A25, false);
+    }
+
+    private List<ConsoleLine> consoleDisplayLines(int maxWidth) {
+        List<ConsoleLine> result = new ArrayList<>();
+        for (ConsoleLine line : consoleHistory) result.addAll(wrapConsoleLine(line, maxWidth));
+        return result;
+    }
+
+    private List<ConsoleLine> wrapConsoleLine(ConsoleLine line, int maxWidth) {
+        List<ConsoleLine> result = new ArrayList<>();
+        String remaining = line.text();
+        while (font.width(remaining) > maxWidth) {
+            int split = remaining.length();
+            while (split > 1 && font.width(remaining.substring(0, split)) > maxWidth) split--;
+            int space = remaining.lastIndexOf(' ', split - 1);
+            if (space > 0) split = space;
+            result.add(new ConsoleLine(remaining.substring(0, split), line.color()));
+            remaining = remaining.substring(split).stripLeading();
+        }
+        result.add(new ConsoleLine(remaining, line.color()));
+        return result;
     }
 
     private void renderStats(GuiGraphics graphics, int x, int y) {
@@ -392,14 +442,21 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         }
     }
 
-    private static final class ConsoleEditor extends MultiLineEditBox {
-        private ConsoleEditor(net.minecraft.client.gui.Font font, int x, int y, int width, int height, Component placeholder, Component narration) {
-            super(font, x, y, width, height, placeholder, narration);
+    private record ConsoleLine(String text, int color) {}
+
+    private final class ConsoleInput extends EditBox {
+        private ConsoleInput(int x, int y, int width, int height) {
+            super(font, x, y, width, height, Component.empty());
+            setBordered(true);
         }
 
         @Override
-        protected void renderDecorations(GuiGraphics graphics) {
-            // The parent draws its character limit below the widget, outside the window frame.
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                submitConsoleCommand();
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
         }
     }
 }

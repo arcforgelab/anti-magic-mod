@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
-/** Registry used by controller scripts. Rules remain compatible with the original Core API. */
+/** Registry used by the controller console and add-ons. Rules remain compatible with the original Core API. */
 public final class SuppressionCategoryRegistry {
     private static final Map<ResourceLocation, SuppressionCategory> CATEGORIES = new LinkedHashMap<>();
 

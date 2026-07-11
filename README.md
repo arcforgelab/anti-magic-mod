@@ -39,38 +39,31 @@ Normal weapons, tools, bows, shields, food, construction blocks, and technical m
 
 1. Build a hollow `3x3x3` containment shell: 20 containment frames on edges and corners, five flux emitters at face centres, and one observation glass at the remaining face centre. Leave the centre empty.
 2. Place the **Anti-Magick Field Controller** one block below and one block outside the observation glass, facing the structure. The placing player owns it.
-3. Supply Forge Energy, open the controller, set the radius and individual profiles, then start the field.
+3. Supply Forge Energy, open the controller, use `/radius`, `/block <category>`, and `/start` in the console.
 4. To extend coverage, use a **Network Linker** on a completed owned controller and then on a powered relay. The relay stores that radius and profile selection, so it remains active from its own power even while the controller chunk is unloaded. Changes made to a loaded controller are synchronized to its loaded relays.
 
 The controller consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
 
-## A.M. OS and scripts
+## A.M. OS and console
 
-The controller opens the A.M. OS panel. Its desktop provides four working areas:
+The controller opens the A.M. OS panel. Its desktop provides three working areas:
 
-- **System** changes the radius and enabled profiles.
-- **Console** is a small controller-only script editor.
+- **Console** is an interactive controller-only command terminal.
 - **Stats** shows energy, containment readiness, radius, and relay activity.
 - **Map** renders a top (`X/Z`) or side (`X/Y`) schematic of linked relays and their active coverage circles.
 
-Scripts are intentionally sandboxed: they cannot execute Minecraft commands, alter the world, or access files. A valid script runs once per second, accepts up to 64 lines and 4096 characters, and may only change this controller's state. Commands are case-insensitive:
+The console sends one request to the server when `Enter` is pressed and returns an explicit response. It cannot execute Minecraft commands, alter the world outside the controller, or access files:
 
 ```text
-# Comments begin with #
-start
-stop
-radius 128
-import antimagick:teleport as Teleport
-import antimagick:enchantments as Enchantments
-block Teleport
-unblock Enchantments
-
-if energy >= 10000 then start
-if time >= 13000 then block Teleport
-if relays == 0 then stop
+/help
+/status
+/radius 128
+/block teleport
+/unblock enchantments
+/start
 ```
 
-`energy`, `time`, and `relays` are the available condition values. Categories must be imported by their registered IDs before `block` or `unblock` uses their aliases. A controller owner may set or clear an access password in **Settings**. Passwords are stored as a salted one-way hash; the owner always retains access.
+Core categories use short names; add-on categories use their full resource ID. `/categories` lists all available categories. A controller owner may set or clear an access password in **Settings**. Passwords are stored as a salted one-way hash; the owner always retains access.
 
 ## Configuration
 
@@ -102,4 +95,4 @@ GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads a
 
 Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.
 
-В контроллере есть экран **A.M. OS**: «Система» для ручного управления, «Консоль» для безопасных сценариев, «Показатели» и схематичная «Карта» ретрансляторов. Сценарий выполняется раз в секунду и может менять только текущий контроллер: включать и выключать поле, менять радиус и профили, а также выполнять эти команды по условиям `energy`, `time` и `relays`. Игровые команды, доступ к файлам и изменение мира из сценария невозможны. В разделе «Настройки» владелец может задать пароль; в сохранении хранится только солёный хеш пароля.
+В контроллере есть экран **A.M. OS**: интерактивная «Консоль», «Показатели» и схематичная «Карта» ретрансляторов. Консоль сразу выполняет команды только для текущего контроллера: `/start`, `/stop`, `/radius`, `/block`, `/unblock`, `/categories` и `/status`. Каждая команда получает ответ сервера; игровые команды, доступ к файлам и фоновое выполнение сценариев отсутствуют. В разделе «Настройки» владелец может задать пароль; в сохранении хранится только солёный хеш пароля.

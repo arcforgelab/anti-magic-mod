@@ -61,14 +61,20 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         int newRadius = Math.clamp(value, 1, AntiMagickConfig.MAX_RADIUS.get());
         if (radius == newRadius) return;
         radius = newRadius;
-        if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.refresh(serverLevel);
+        if (level instanceof ServerLevel serverLevel) {
+            DomeNetworkRegistry.syncLinkedRelays(serverLevel, this);
+            DomeNetworkRegistry.refresh(serverLevel);
+        }
         setChanged();
     }
     public int energyStored() { return energy.getEnergyStored(); }
     public EnergyStorage energyStorage() { return energy; }
     public void toggleProfile(ResourceLocation profile) {
         if (!profileIds.remove(profile)) profileIds.add(profile);
-        if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.markDirty(serverLevel);
+        if (level instanceof ServerLevel serverLevel) {
+            DomeNetworkRegistry.syncLinkedRelays(serverLevel, this);
+            DomeNetworkRegistry.markDirty(serverLevel);
+        }
         setChanged();
     }
     public boolean hasProfile(ResourceLocation profile) { return profileIds.contains(profile); }

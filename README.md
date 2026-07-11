@@ -40,7 +40,7 @@ Normal weapons, tools, bows, shields, food, construction blocks, and technical m
 1. Craft and place an **Anti-Magick Generator**. The placing player owns it.
 2. Supply Forge Energy and a redstone signal.
 3. Right-click the generator to set its radius and enable individual profiles.
-4. To extend coverage, use a **Network Linker** on an owned generator and then on a powered relay.
+4. To extend coverage, use a **Network Linker** on an owned generator and then on a powered relay. The relay stores that radius and profile selection, so it remains active from its own power and redstone even while the generator chunk is unloaded. Changes made to a loaded generator are synchronized to its loaded relays.
 
 The generator consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
 

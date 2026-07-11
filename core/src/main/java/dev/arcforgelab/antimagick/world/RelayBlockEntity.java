@@ -2,21 +2,29 @@ package dev.arcforgelab.antimagick.world;
 
 import dev.arcforgelab.antimagick.registry.ModBlockEntities;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.EnergyStorage;
 
-/** A relay borrows the controller's profile and radius but must be independently powered. */
+/** A relay stores its controller configuration and remains a separately powered remote emitter. */
 public final class RelayBlockEntity extends BlockEntity implements DomeNode {
     private final EnergyStorage energy = new EnergyStorage(500_000, 50_000, 50_000);
     private BlockPos controller;
+    private int cachedRadius;
+    private final Set<ResourceLocation> cachedProfileIds = new HashSet<>();
+    private final Set<ResourceLocation> readOnlyProfileIds = Collections.unmodifiableSet(cachedProfileIds);
     private boolean powered;
     private int ticksSinceSave;
 
@@ -38,23 +46,38 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
 
     public boolean linkTo(GeneratorBlockEntity generator) {
         controller = generator.getBlockPos();
+        syncFrom(generator);
         if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.refresh(serverLevel);
         setChanged();
         return true;
     }
 
-    private GeneratorBlockEntity controller() {
-        if (controller == null || level == null || !(level.getBlockEntity(controller) instanceof GeneratorBlockEntity generator)) return null;
-        return generator;
+    public boolean syncFrom(GeneratorBlockEntity generator) {
+        if (!isLinkedTo(generator)) return false;
+        Set<ResourceLocation> profiles = generator.profileIds();
+        if (cachedRadius == generator.radius() && cachedProfileIds.equals(profiles)) return false;
+        cachedRadius = generator.radius();
+        cachedProfileIds.clear();
+        cachedProfileIds.addAll(profiles);
+        setChanged();
+        return true;
     }
 
-    @Override public boolean isDomeActive() { GeneratorBlockEntity generator = controller(); return powered && generator != null && generator.isDomeActive(); }
+    public boolean isLinkedTo(GeneratorBlockEntity generator) { return generator != null && generator.getBlockPos().equals(controller); }
+
+    @Override public boolean isDomeActive() { return powered && cachedRadius > 0; }
     @Override public BlockPos center() { return worldPosition; }
-    @Override public int radius() { GeneratorBlockEntity generator = controller(); return generator == null ? 0 : generator.radius(); }
-    @Override public Set<ResourceLocation> profileIds() { GeneratorBlockEntity generator = controller(); return generator == null ? Set.of() : generator.profileIds(); }
+    @Override public int radius() { return cachedRadius; }
+    @Override public Set<ResourceLocation> profileIds() { return readOnlyProfileIds; }
     public EnergyStorage energyStorage() { return energy; }
 
-    @Override public void onLoad() { super.onLoad(); if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.add(serverLevel, this); }
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        if (controller != null && level.getBlockEntity(controller) instanceof GeneratorBlockEntity generator) syncFrom(generator);
+        DomeNetworkRegistry.add(serverLevel, this);
+    }
     @Override public void setRemoved() { if (level instanceof ServerLevel serverLevel) DomeNetworkRegistry.remove(serverLevel, this); super.setRemoved(); }
 
     @Override
@@ -62,6 +85,10 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
         super.saveAdditional(tag, registries);
         tag.putInt("Energy", energy.getEnergyStored());
         if (controller != null) tag.putLong("Controller", controller.asLong());
+        tag.putInt("CachedRadius", cachedRadius);
+        ListTag profiles = new ListTag();
+        cachedProfileIds.forEach(profile -> profiles.add(StringTag.valueOf(profile.toString())));
+        tag.put("CachedProfileIds", profiles);
     }
 
     @Override
@@ -69,5 +96,13 @@ public final class RelayBlockEntity extends BlockEntity implements DomeNode {
         super.loadAdditional(tag, registries);
         energy.receiveEnergy(tag.getInt("Energy"), false);
         controller = tag.contains("Controller") ? BlockPos.of(tag.getLong("Controller")) : null;
+        cachedRadius = tag.getInt("CachedRadius");
+        cachedProfileIds.clear();
+        if (tag.contains("CachedProfileIds", Tag.TAG_LIST)) {
+            for (Tag profile : tag.getList("CachedProfileIds", Tag.TAG_STRING)) {
+                ResourceLocation id = ResourceLocation.tryParse(profile.getAsString());
+                if (id != null) cachedProfileIds.add(id);
+            }
+        }
     }
 }

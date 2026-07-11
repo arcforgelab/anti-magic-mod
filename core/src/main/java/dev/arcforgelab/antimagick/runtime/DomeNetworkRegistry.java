@@ -1,6 +1,8 @@
 package dev.arcforgelab.antimagick.runtime;
 
 import dev.arcforgelab.antimagick.world.DomeNode;
+import dev.arcforgelab.antimagick.world.GeneratorBlockEntity;
+import dev.arcforgelab.antimagick.world.RelayBlockEntity;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,6 +53,17 @@ public final class DomeNetworkRegistry {
         index.coverage.clear();
         for (DomeNode node : index.nodes) index.index(node);
         index.bumpRevision();
+    }
+
+    /** Copies a generator configuration to its loaded remote emitters. */
+    public static synchronized void syncLinkedRelays(ServerLevel level, GeneratorBlockEntity generator) {
+        LevelIndex index = LEVELS.get(level);
+        if (index == null) return;
+        boolean changed = false;
+        for (DomeNode node : index.nodes) {
+            if (node instanceof RelayBlockEntity relay) changed |= relay.syncFrom(generator);
+        }
+        if (changed) index.bumpRevision();
     }
 
     public static synchronized Set<ResourceLocation> profileIdsAt(Entity entity) {

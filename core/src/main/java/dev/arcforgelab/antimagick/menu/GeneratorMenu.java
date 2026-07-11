@@ -73,6 +73,7 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    @Override public void removed(Player player) { super.removed(player); if (generator != null) generator.logout(player); }
     public GeneratorBlockEntity controllerAt(net.minecraft.core.BlockPos position) { return generator != null && generator.getBlockPos().equals(position) ? generator : null; }
     @Override public boolean stillValid(Player player) { return generator == null || !generator.isRemoved() && player.distanceToSqr(generator.getBlockPos().getCenter()) <= 64.0D; }
 }

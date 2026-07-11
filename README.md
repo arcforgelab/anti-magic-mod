@@ -50,7 +50,6 @@ The controller opens the A.M. OS panel. Its desktop provides these working areas
 
 - **Console** is an interactive controller-only command terminal.
 - **Map** renders a top (`X/Z`) or side (`X/Y`) schematic of linked relays and their active coverage circles.
-- **Settings** manages the controller access password.
 
 The console sends one request to the server when `Enter` is pressed and returns an explicit response. It cannot execute Minecraft commands, alter the world outside the controller, or access files:
 
@@ -63,7 +62,7 @@ The console sends one request to the server when `Enter` is pressed and returns 
 /start
 ```
 
-Core categories use short names; add-on categories use their full resource ID. `/categories` lists all available categories. A controller owner may set or clear an access password in **Settings**. Passwords are stored as a salted one-way hash; the owner always retains access.
+Core categories use short names; add-on categories use their full resource ID. `/categories` lists all available categories. The controller starts with a BIOS check of its structure and power reserve; its owner creates the first login and password after a successful boot. Only a salted hash of the credential pair is stored, and every new panel session requires authentication. Use `/passwd <current> <new>` after login to change the password.
 
 ## Configuration
 
@@ -95,4 +94,4 @@ GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads a
 
 Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.
 
-В контроллере есть экран **A.M. OS**: интерактивная «Консоль», схематичная «Карта» ретрансляторов и «Настройки». Консоль сразу выполняет команды только для текущего контроллера: `/start`, `/stop`, `/radius`, `/block`, `/unblock`, `/categories` и `/status`. Для точечного запроса используйте `/status energy`, `/status radius`, `/status field`, `/status relays` или `/status categories`. Каждая команда получает ответ сервера; игровые команды, доступ к файлам и фоновое выполнение сценариев отсутствуют. В разделе «Настройки» владелец может задать пароль; в сохранении хранится только солёный хеш пароля.
+В контроллере есть экран **A.M. OS**: интерактивная «Консоль» и схематичная «Карта» ретрансляторов. Перед запуском A.M. BIOS проверяет конструкцию и запас FE; при ошибке загрузка останавливается до её устранения. После успешной проверки владелец создаёт первую учётную запись, а при каждом следующем открытии панели требуется логин и пароль. В сохранении остаётся только соль и хеш пары учётных данных, без открытого логина или пароля. Консоль сразу выполняет команды только для текущего контроллера: `/start`, `/stop`, `/radius`, `/block`, `/unblock`, `/categories`, `/status` и `/passwd <текущий> <новый>`. Для точечного запроса используйте `/status energy`, `/status radius`, `/status field`, `/status relays` или `/status categories`. Каждая команда получает ответ сервера; игровые команды, доступ к файлам и фоновое выполнение сценариев отсутствуют.

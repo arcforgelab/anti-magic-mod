@@ -8,6 +8,8 @@ import dev.arcforgelab.antimagick.runtime.CoreProfiles;
 import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Base64;
@@ -51,9 +53,10 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     private boolean requestedActive;
     private boolean active;
     private int ticksSinceSave;
-    private String passwordSalt = "";
-    private String passwordHash = "";
+    private String accountSalt = "";
+    private String accountHash = "";
     private final Set<UUID> unlockedPlayers = new HashSet<>();
+    private final Map<UUID, String> sessionLogins = new HashMap<>();
 
     public GeneratorBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.GENERATOR.get(), pos, state); }
 
@@ -135,25 +138,40 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
 
     public void setOwner(UUID value) { if (owner == null) { owner = value; setChanged(); } }
     public boolean isOwner(UUID value) { return owner != null && owner.equals(value); }
-    public boolean isAuthorized(Player player) { return isOwner(player.getUUID()) || unlockedPlayers.contains(player.getUUID()); }
-    public boolean hasPassword() { return !passwordHash.isEmpty(); }
-    public boolean unlock(Player player, String password) {
-        if (isOwner(player.getUUID()) || (!passwordHash.isEmpty() && MessageDigest.isEqual(passwordHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII), hash(passwordSalt, password).getBytes(java.nio.charset.StandardCharsets.US_ASCII)))) {
-            unlockedPlayers.add(player.getUUID());
-            return true;
-        }
-        return false;
+    public boolean isAuthorized(Player player) { return unlockedPlayers.contains(player.getUUID()); }
+    public boolean hasAccount() { return !accountHash.isEmpty(); }
+    public boolean createAccount(Player player, String login, String password) {
+        if (!isOwner(player.getUUID()) || hasAccount() || !canStart() || !validCredentials(login, password)) return false;
+        setAccount(login, password);
+        unlockedPlayers.add(player.getUUID());
+        sessionLogins.put(player.getUUID(), login);
+        return true;
     }
-    public boolean setPassword(Player player, String password) {
-        if (!isOwner(player.getUUID()) || password.length() > 64) return false;
-        if (password.isBlank()) { passwordSalt = ""; passwordHash = ""; unlockedPlayers.clear(); setChanged(); return true; }
+    public boolean authenticate(Player player, String login, String password) {
+        if (!hasAccount() || !canStart() || !validCredentials(login, password) || !matches(login, password)) return false;
+        unlockedPlayers.add(player.getUUID());
+        sessionLogins.put(player.getUUID(), login);
+        return true;
+    }
+    public boolean changePassword(Player player, String currentPassword, String newPassword) {
+        String login = sessionLogins.get(player.getUUID());
+        if (!isAuthorized(player) || login == null || !validPassword(newPassword) || !matches(login, currentPassword)) return false;
+        setAccount(login, newPassword);
+        unlockedPlayers.add(player.getUUID());
+        sessionLogins.put(player.getUUID(), login);
+        return true;
+    }
+    public void logout(Player player) {
+        unlockedPlayers.remove(player.getUUID());
+        sessionLogins.remove(player.getUUID());
+    }
+    private void setAccount(String login, String password) {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
-        passwordSalt = Base64.getEncoder().encodeToString(salt);
-        passwordHash = hash(passwordSalt, password);
+        accountSalt = Base64.getEncoder().encodeToString(salt);
+        accountHash = hash(accountSalt, login, password);
         unlockedPlayers.clear();
         setChanged();
-        return true;
     }
     public void setRadius(int value) {
         int newRadius = Math.clamp(value, 1, AntiMagickConfig.MAX_RADIUS.get());
@@ -233,10 +251,15 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         }
     }
 
-    private static String hash(String salt, String password) {
+    private boolean matches(String login, String password) {
+        return MessageDigest.isEqual(accountHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII), hash(accountSalt, login, password).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    }
+    private static boolean validCredentials(String login, String password) { return !login.isBlank() && login.length() <= 32 && validPassword(password); }
+    private static boolean validPassword(String password) { return password.length() >= 4 && password.length() <= 64; }
+    private static String hash(String salt, String login, String password) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return Base64.getEncoder().encodeToString(digest.digest((salt + password).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            return Base64.getEncoder().encodeToString(digest.digest((salt + '\u0000' + login + '\u0000' + password).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
     }
 
@@ -248,8 +271,8 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (owner != null) tag.putUUID("Owner", owner);
         if (structureCenter != null) tag.putLong("StructureCenter", structureCenter.asLong());
         tag.putBoolean("RequestedActive", requestedActive);
-        tag.putString("PasswordSalt", passwordSalt);
-        tag.putString("PasswordHash", passwordHash);
+        tag.putString("AccountSalt", accountSalt);
+        tag.putString("AccountHash", accountHash);
         ListTag profiles = new ListTag();
         profileIds.forEach(profile -> profiles.add(StringTag.valueOf(profile.toString())));
         tag.put("ProfileIds", profiles);
@@ -263,8 +286,8 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         structureCenter = tag.contains("StructureCenter") ? BlockPos.of(tag.getLong("StructureCenter")) : null;
         requestedActive = tag.getBoolean("RequestedActive");
-        passwordSalt = tag.getString("PasswordSalt");
-        passwordHash = tag.getString("PasswordHash");
+        accountSalt = tag.getString("AccountSalt");
+        accountHash = tag.getString("AccountHash");
         profileIds.clear();
         if (tag.contains("ProfileIds", Tag.TAG_LIST)) {
             for (Tag profile : tag.getList("ProfileIds", Tag.TAG_STRING)) {

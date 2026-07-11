@@ -11,10 +11,11 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 /** Parses one interactive console request. Commands never execute Minecraft commands or scripts. */
 public final class ConsoleCommandEngine {
-    public static Result execute(GeneratorBlockEntity controller, ServerLevel level, String raw) {
+    public static Result execute(GeneratorBlockEntity controller, ServerLevel level, ServerPlayer player, String raw) {
         String input = raw.trim();
         if (input.isEmpty()) return error("Введите команду. Список: /help");
         if (!input.startsWith("/")) return error("Команда должна начинаться с '/'. Список: /help");
@@ -30,6 +31,7 @@ public final class ConsoleCommandEngine {
             case "unblock" -> category(controller, words, false);
             case "categories" -> categories(controller, words);
             case "status" -> status(controller, level, words);
+            case "passwd" -> changePassword(controller, player, words);
             default -> error("Неизвестная команда: /" + words[0] + ". Список: /help");
         };
     }
@@ -44,6 +46,7 @@ public final class ConsoleCommandEngine {
             case "unblock" -> ok("/unblock <категория> - выключить подавление категории.");
             case "categories" -> ok("/categories - список категорий и их состояний.");
             case "status" -> ok("/status [field|energy|radius|relays|categories] - общий или точечный статус.");
+            case "passwd" -> ok("/passwd <текущий_пароль> <новый_пароль> - сменить пароль текущей учётной записи.");
             case "help" -> ok("/help [команда] - справка по командам.");
             default -> error("Нет справки для /" + words[1] + ".");
         };
@@ -53,6 +56,7 @@ public final class ConsoleCommandEngine {
                 "/radius <число> - задать радиус.",
                 "/block <категория>, /unblock <категория> - правила подавления.",
                 "/categories - категории; /status [параметр] - параметры поля.",
+                "/passwd <текущий> <новый> - сменить пароль.",
                 "/help [команда] - подробная справка."));
     }
 
@@ -99,6 +103,12 @@ public final class ConsoleCommandEngine {
             lines.add((controller.hasProfile(category.id()) ? "[ВКЛ] " : "[ВЫКЛ] ") + id);
         }
         return ok(lines);
+    }
+
+    private static Result changePassword(GeneratorBlockEntity controller, ServerPlayer player, String[] words) {
+        if (words.length != 3) return error("Синтаксис: /passwd <текущий_пароль> <новый_пароль>");
+        if (!controller.changePassword(player, words[1], words[2])) return error("Пароль не изменён: неверный текущий пароль или новый пароль короче 4 символов.");
+        return ok("Пароль учётной записи изменён.");
     }
 
     private static Result status(GeneratorBlockEntity controller, ServerLevel level, String[] words) {

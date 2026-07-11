@@ -4,8 +4,8 @@ import dev.arcforgelab.antimagick.client.PanelClientState;
 import dev.arcforgelab.antimagick.menu.GeneratorMenu;
 import dev.arcforgelab.antimagick.network.ConsoleCommandPayload;
 import dev.arcforgelab.antimagick.network.ConsoleResponsePayload;
+import dev.arcforgelab.antimagick.network.AccountPayload;
 import dev.arcforgelab.antimagick.network.PanelSnapshotPayload;
-import dev.arcforgelab.antimagick.network.PasswordPayload;
 import dev.arcforgelab.antimagick.network.RelayMapEntry;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,12 +16,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Windows XP inspired controller desktop. Server packets remain authoritative. */
 public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
-    private enum App { CONSOLE, MAP, SETTINGS }
+    private enum App { CONSOLE, MAP }
 
     private static final int TASKBAR_HEIGHT = 22;
     private final EnumMap<App, AppWindow> windows = new EnumMap<>(App.class);
@@ -29,8 +31,10 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     private boolean sideMap;
     private long zCounter;
     private EditBox consoleInput;
+    private EditBox loginBox;
     private EditBox passwordBox;
     private PanelSnapshotPayload observedSnapshot;
+    private boolean observedBootReady;
     private final List<ConsoleLine> consoleHistory = new ArrayList<>();
     private int consoleScroll;
 
@@ -50,11 +54,14 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
 
     private void rebuild() {
         observedSnapshot = PanelClientState.snapshot();
+        observedBootReady = bootReady();
         consoleInput = null;
+        loginBox = null;
         passwordBox = null;
         clearWidgets();
-        if (locked()) {
-            buildLock();
+        if (!bootReady()) return;
+        if (requiresAccount()) {
+            buildAccount();
             return;
         }
         for (AppWindow window : visibleWindows()) buildWindowWidgets(window);
@@ -72,17 +79,16 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 addRenderableWidget(consoleInput);
             }
             case MAP -> { }
-            case SETTINGS -> {
-                passwordBox = new EditBox(font, x + 10, y + 34, window.width - 20, 18, text("password"));
-                passwordBox.setMaxLength(64);
-                addRenderableWidget(passwordBox);
-            }
         }
     }
 
-    private void buildLock() {
-        passwordBox = new EditBox(font, leftPos + 74, topPos + 112, 200, 20, text("password"));
+    private void buildAccount() {
+        loginBox = new EditBox(font, leftPos + 74, topPos + 108, 200, 18, text("login"));
+        loginBox.setMaxLength(32);
+        addRenderableWidget(loginBox);
+        passwordBox = new EditBox(font, leftPos + 74, topPos + 134, 200, 18, text("password"));
         passwordBox.setMaxLength(64);
+        passwordBox.setFormatter((value, ignored) -> FormattedCharSequence.forward("*".repeat(value.length()), Style.EMPTY));
         addRenderableWidget(passwordBox);
     }
 
@@ -90,7 +96,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         PanelSnapshotPayload snapshot = PanelClientState.snapshot();
         if (consoleInput == null) return;
         String command = consoleInput.getValue();
-        consoleHistory.add(new ConsoleLine("> " + command, 0xFF18395F));
+        consoleHistory.add(new ConsoleLine("> " + consoleDisplayCommand(command), 0xFF18395F));
         consoleScroll = 0;
         consoleInput.setValue("");
         if (snapshot == null) {
@@ -100,10 +106,16 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         PacketDistributor.sendToServer(new ConsoleCommandPayload(snapshot.controller(), command));
     }
 
-    private void sendPassword(byte mode) {
+    private String consoleDisplayCommand(String command) {
+        String[] words = command.trim().split("\\s+");
+        if (words.length == 3 && words[0].equalsIgnoreCase("/passwd")) return "/passwd ******** ********";
+        return command;
+    }
+
+    private void sendAccount() {
         PanelSnapshotPayload snapshot = PanelClientState.snapshot();
-        if (snapshot != null && passwordBox != null) {
-            PacketDistributor.sendToServer(new PasswordPayload(snapshot.controller(), mode, passwordBox.getValue()));
+        if (snapshot != null && loginBox != null && passwordBox != null) {
+            PacketDistributor.sendToServer(new AccountPayload(snapshot.controller(), snapshot.accountConfigured() ? (byte) 1 : (byte) 0, loginBox.getValue(), passwordBox.getValue()));
             passwordBox.setValue("");
         }
     }
@@ -143,10 +155,12 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         return result;
     }
 
-    private boolean locked() {
+    private boolean requiresAccount() {
         PanelSnapshotPayload snapshot = PanelClientState.snapshot();
-        return snapshot != null && snapshot.passwordSet() && !snapshot.authorized();
+        return snapshot == null || !snapshot.authorized();
     }
+
+    private boolean bootReady() { return menu.formed() && menu.canStart(); }
 
     private Component text(String key) { return Component.translatable("gui.antimagick.os." + key); }
 
@@ -160,7 +174,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             for (String line : response.lines()) consoleHistory.add(new ConsoleLine(line, color));
             consoleScroll = 0;
         }
-        if (PanelClientState.snapshot() != observedSnapshot) {
+        if (PanelClientState.snapshot() != observedSnapshot || bootReady() != observedBootReady) {
             rebuild();
             return;
         }
@@ -168,9 +182,10 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (locked()) {
-            if (inside(mouseX, mouseY, leftPos + 132, topPos + 140, 84, 20)) {
-                sendPassword((byte) 1);
+        if (!bootReady()) return true;
+        if (requiresAccount()) {
+            if (inside(mouseX, mouseY, leftPos + 132, topPos + 164, 84, 20)) {
+                sendAccount();
                 return true;
             }
             return super.mouseClicked(mouseX, mouseY, button);
@@ -221,10 +236,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             case MAP -> {
                 if (inside(mouseX, mouseY, x + window.width - 55, y + 24, 47, 16)) { sideMap = !sideMap; return true; }
             }
-            case SETTINGS -> {
-                if (inside(mouseX, mouseY, x + 10, y + 62, 112, 17)) { sendPassword((byte) 0); return true; }
-                if (inside(mouseX, mouseY, x + 128, y + 62, 62, 17)) { sendPassword((byte) 2); return true; }
-            }
         }
         return false;
     }
@@ -252,8 +263,12 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF2056A2);
         graphics.fill(leftPos + 2, topPos + 2, leftPos + imageWidth - 2, topPos + imageHeight - TASKBAR_HEIGHT - 2, 0xFF3F87C8);
-        if (locked()) {
-            renderLock(graphics);
+        if (!bootReady()) {
+            renderBios(graphics);
+            return;
+        }
+        if (requiresAccount()) {
+            renderAccount(graphics);
             return;
         }
         AppWindow active = activeWindow();
@@ -298,7 +313,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         switch (window.app) {
             case CONSOLE -> renderConsole(graphics, x, y, window);
             case MAP -> renderMap(graphics, x, y, window);
-            case SETTINGS -> renderSettings(graphics, x, y);
         }
     }
 
@@ -342,12 +356,6 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         return result;
     }
 
-    private void renderSettings(GuiGraphics graphics, int x, int y) {
-        graphics.drawString(font, text("access_settings"), x + 10, y + 24, 0xFF18395F, false);
-        renderControl(graphics, x + 10, y + 62, 112, 17, text("set_password"), false);
-        renderControl(graphics, x + 128, y + 62, 62, 17, text("clear"), false);
-    }
-
     private void renderMap(GuiGraphics graphics, int x, int y, AppWindow window) {
         renderControl(graphics, x + window.width - 55, y + 24, 47, 16, text(sideMap ? "side" : "top"), false);
         int mapX = x + 10;
@@ -382,12 +390,38 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         }
     }
 
-    private void renderLock(GuiGraphics graphics) {
-        graphics.fill(leftPos + 48, topPos + 70, leftPos + imageWidth - 48, topPos + 174, 0xFFEAF2FC);
+    private void renderBios(GuiGraphics graphics) {
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF07110B);
+        graphics.drawString(font, Component.literal("A.M. BIOS v1.0 - CONTROLLER BOOT"), leftPos + 12, topPos + 14, 0xFF7CFF9A, false);
+        graphics.drawString(font, Component.literal("[ OK ] Controller core"), leftPos + 12, topPos + 38, 0xFF7CFF9A, false);
+        if (!menu.formed()) {
+            graphics.drawString(font, Component.literal("[FAIL] Containment structure not detected"), leftPos + 12, topPos + 52, 0xFFFF6B6B, false);
+            graphics.drawString(font, Component.literal("BOOT HALTED: assemble the 3x3x3 containment shell."), leftPos + 12, topPos + 76, 0xFFFF6B6B, false);
+            return;
+        }
+        graphics.drawString(font, Component.literal("[ OK ] Containment structure"), leftPos + 12, topPos + 52, 0xFF7CFF9A, false);
+        if (!menu.canStart()) {
+            graphics.drawString(font, Component.literal("[FAIL] FE power reserve insufficient"), leftPos + 12, topPos + 66, 0xFFFF6B6B, false);
+            graphics.drawString(font, Component.literal("BOOT HALTED: supply FE or install the compressor."), leftPos + 12, topPos + 90, 0xFFFF6B6B, false);
+            return;
+        }
+        graphics.drawString(font, Component.literal("[ OK ] Power subsystem"), leftPos + 12, topPos + 66, 0xFF7CFF9A, false);
+        graphics.drawString(font, Component.literal("[ OK ] Secure account storage"), leftPos + 12, topPos + 80, 0xFF7CFF9A, false);
+        graphics.drawString(font, Component.literal("BOOT COMPLETE"), leftPos + 12, topPos + 106, 0xFF7CFF9A, false);
+    }
+
+    private void renderAccount(GuiGraphics graphics) {
+        PanelSnapshotPayload snapshot = PanelClientState.snapshot();
+        boolean configured = snapshot != null && snapshot.accountConfigured();
+        graphics.fill(leftPos + 48, topPos + 70, leftPos + imageWidth - 48, topPos + 192, 0xFFEAF2FC);
         graphics.fill(leftPos + 50, topPos + 72, leftPos + imageWidth - 50, topPos + 90, 0xFF2866D9);
-        graphics.drawString(font, text("locked"), leftPos + 58, topPos + 78, 0xFFFFFFFF, false);
-        graphics.drawCenteredString(font, text("enter_password"), leftPos + imageWidth / 2, topPos + 100, 0xFF18395F);
-        renderControl(graphics, leftPos + 132, topPos + 140, 84, 20, text("unlock"), false);
+        graphics.drawString(font, Component.literal(configured ? "A.M. OS LOGIN" : "A.M. OS INITIAL ACCOUNT"), leftPos + 58, topPos + 78, 0xFFFFFFFF, false);
+        graphics.drawString(font, Component.literal("Login"), leftPos + 74, topPos + 98, 0xFF18395F, false);
+        graphics.drawString(font, Component.literal("Password"), leftPos + 74, topPos + 124, 0xFF18395F, false);
+        renderControl(graphics, leftPos + 132, topPos + 164, 84, 20, Component.literal(configured ? "LOGIN" : "CREATE"), false);
+        if (snapshot != null && !snapshot.accountMessage().isEmpty()) {
+            graphics.drawCenteredString(font, Component.literal(snapshot.accountMessage()), leftPos + imageWidth / 2, topPos + 188, snapshot.authorized() ? 0xFF168A25 : 0xFFB82E2E);
+        }
     }
 
     private void renderControl(GuiGraphics graphics, int x, int y, int width, int height, Component label, boolean selected) {

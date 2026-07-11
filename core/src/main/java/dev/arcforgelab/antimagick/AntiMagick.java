@@ -12,7 +12,7 @@ import dev.arcforgelab.antimagick.network.ScreenFlashPayload;
 import dev.arcforgelab.antimagick.network.PanelSnapshotPayload;
 import dev.arcforgelab.antimagick.network.ConsoleCommandPayload;
 import dev.arcforgelab.antimagick.network.ConsoleResponsePayload;
-import dev.arcforgelab.antimagick.network.PasswordPayload;
+import dev.arcforgelab.antimagick.network.AccountPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -59,6 +59,6 @@ public final class AntiMagick {
                 .playToClient(PanelSnapshotPayload.TYPE, PanelSnapshotPayload.STREAM_CODEC, PanelSnapshotPayload::handle)
                 .playToClient(ConsoleResponsePayload.TYPE, ConsoleResponsePayload.STREAM_CODEC, ConsoleResponsePayload::handle)
                 .playToServer(ConsoleCommandPayload.TYPE, ConsoleCommandPayload.STREAM_CODEC, ConsoleCommandPayload::handle)
-                .playToServer(PasswordPayload.TYPE, PasswordPayload.STREAM_CODEC, PasswordPayload::handle);
+                .playToServer(AccountPayload.TYPE, AccountPayload.STREAM_CODEC, AccountPayload::handle);
     }
 }

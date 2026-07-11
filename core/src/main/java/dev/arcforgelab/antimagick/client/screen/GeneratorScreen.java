@@ -77,7 +77,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 // All controls are rendered and hit-tested with their window, not separate Minecraft buttons.
             }
             case CONSOLE -> {
-                editor = new MultiLineEditBox(font, x + 8, y + 26, window.width - 16, window.height - 54, Component.literal("# script"), text("script_editor"));
+                editor = new MultiLineEditBox(font, x + 8, y + 26, window.width - 16, window.height - 54, Component.empty(), text("script_editor"));
                 editor.setCharacterLimit(4096);
                 editor.setValue(consoleDirty ? consoleDraft : script());
                 editor.setValueListener(value -> { consoleDraft = value; consoleDirty = true; });

@@ -43,6 +43,7 @@ import dev.arcforgelab.antimagick.network.PanelNetwork;
 /** Controller for a formed containment shell. The legacy generator ID is intentionally preserved. */
 public final class GeneratorBlockEntity extends BlockEntity implements DomeNode, MenuProvider {
     private static final int CAPACITY = 2_000_000;
+    private static final String LEGACY_SCRIPT_TEMPLATE = "# A.M. Control Script\n# if energy >= 10000 then start\n# if time >= 13000 then disable teleport\n";
     private final EnergyStorage energy = new EnergyStorage(CAPACITY, 100_000, 100_000);
     private UUID owner;
     private int radius = 128;
@@ -52,7 +53,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     private boolean requestedActive;
     private boolean active;
     private int ticksSinceSave;
-    private String scriptSource = "# A.M. Control Script\n# if energy >= 10000 then start\n# if time >= 13000 then disable teleport\n";
+    private String scriptSource = "";
     private String scriptError = "";
     private ControlScriptEngine.Program program = emptyProgram();
     private String passwordSalt = "";
@@ -284,6 +285,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         structureCenter = tag.contains("StructureCenter") ? BlockPos.of(tag.getLong("StructureCenter")) : null;
         requestedActive = tag.getBoolean("RequestedActive");
         scriptSource = tag.getString("Script");
+        if (LEGACY_SCRIPT_TEMPLATE.equals(scriptSource)) scriptSource = "";
         scriptError = tag.getString("ScriptError");
         passwordSalt = tag.getString("PasswordSalt");
         passwordHash = tag.getString("PasswordHash");

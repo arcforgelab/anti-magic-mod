@@ -2,39 +2,48 @@ package dev.arcforgelab.antimagick.neoorigins.mixin;
 
 import dev.arcforgelab.antimagick.api.SuppressionQueries;
 import dev.arcforgelab.antimagick.neoorigins.AntiMagickNeoOrigins;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 /** Rejects client requests for NeoOrigins active powers before they are queued on the server. */
 @Mixin(targets = "com.cyberday1.neoorigins.network.NeoOriginsNetwork", remap = false)
 abstract class NeoOriginsNetworkMixin {
-    @Inject(method = "handleActivatePower", at = @At("HEAD"), cancellable = true, remap = false)
-    private static void antimagick$blockActivePower(Object payload, IPayloadContext context, CallbackInfo callback) {
-        if (isSuppressed(context)) {
-            callback.cancel();
-        }
+    @Redirect(
+            method = "handleActivatePower",
+            at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/network/handling/IPayloadContext;enqueueWork(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;"),
+            remap = false
+    )
+    private static CompletableFuture<?> antimagick$blockActivePower(IPayloadContext context, Runnable work) {
+        return enqueueIfAllowed(context, work);
     }
 
-    @Inject(method = "handleActivateClassPower", at = @At("HEAD"), cancellable = true, remap = false)
-    private static void antimagick$blockClassPower(Object payload, IPayloadContext context, CallbackInfo callback) {
-        if (isSuppressed(context)) {
-            callback.cancel();
-        }
+    @Redirect(
+            method = "handleActivateClassPower",
+            at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/network/handling/IPayloadContext;enqueueWork(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;"),
+            remap = false
+    )
+    private static CompletableFuture<?> antimagick$blockClassPower(IPayloadContext context, Runnable work) {
+        return enqueueIfAllowed(context, work);
     }
 
-    @Inject(method = "handleAirJump", at = @At("HEAD"), cancellable = true, remap = false)
-    private static void antimagick$blockAirJump(Object payload, IPayloadContext context, CallbackInfo callback) {
-        if (isSuppressed(context)) {
-            callback.cancel();
-        }
+    @Redirect(
+            method = "handleAirJump",
+            at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/network/handling/IPayloadContext;enqueueWork(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;"),
+            remap = false
+    )
+    private static CompletableFuture<?> antimagick$blockAirJump(IPayloadContext context, Runnable work) {
+        return enqueueIfAllowed(context, work);
     }
 
-    private static boolean isSuppressed(IPayloadContext context) {
-        return context.player() instanceof ServerPlayer player
-                && SuppressionQueries.isProfileActive(player, AntiMagickNeoOrigins.ACTIVE_POWERS);
+    private static CompletableFuture<?> enqueueIfAllowed(IPayloadContext context, Runnable work) {
+        if (context.player() instanceof ServerPlayer player
+                && SuppressionQueries.isProfileActive(player, AntiMagickNeoOrigins.ACTIVE_POWERS)) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return context.enqueueWork(work);
     }
 }

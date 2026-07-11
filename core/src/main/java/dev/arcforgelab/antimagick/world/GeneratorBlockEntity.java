@@ -309,7 +309,6 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (bits.length == 0) return;
         long enabled = bits[0];
         // The former potion-and-effect profile is intentionally not migrated: alchemy is outside Core suppression.
-        if ((enabled & (1L << 5)) != 0) profileIds.add(CoreProfiles.ELYTRA);
         if ((enabled & (1L << 6)) != 0) profileIds.add(CoreProfiles.TELEPORT);
         if ((enabled & (1L << 7)) != 0) profileIds.add(CoreProfiles.TOTEMS);
         if ((enabled & (1L << 8)) != 0) profileIds.add(CoreProfiles.ENCHANTMENTS);

@@ -7,12 +7,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -20,10 +23,14 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class DomeEvents {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DomeEvents::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onTeleport);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onDimensionTravel);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onProjectileJoin);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onEntityConversion);
+        NeoForge.EVENT_BUS.addListener(DomeEvents::onEffectApplicable);
         NeoForge.EVENT_BUS.addListener(DomeEvents::onUseTotem);
     }
 
@@ -38,6 +45,15 @@ public final class DomeEvents {
     private static void onAttackEntity(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide) return;
         if (suppressed(SuppressionAction.ATTACK, player, player.getMainHandItem(), event.getTarget())) {
+            event.setCanceled(true);
+            notify(player);
+        }
+    }
+
+    private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getLevel().isClientSide) return;
+        ItemStack block = new ItemStack(event.getLevel().getBlockState(event.getPos()).getBlock());
+        if (suppressed(SuppressionAction.BLOCK_USE, player, block, null)) {
             event.setCanceled(true);
             notify(player);
         }
@@ -59,6 +75,30 @@ public final class DomeEvents {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Projectile projectile)) return;
         Entity owner = projectile.getOwner();
         if (SuppressionService.isSuppressed(new SuppressionContext(SuppressionAction.PROJECTILE_SPAWN, level, owner, ItemStack.EMPTY, projectile))) event.setCanceled(true);
+    }
+
+    private static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || event.getEntity() instanceof Projectile) return;
+        Entity entity = event.getEntity();
+        if (SuppressionService.isSuppressed(new SuppressionContext(SuppressionAction.ENTITY_SPAWN, level, null, ItemStack.EMPTY, entity))) event.setCanceled(true);
+    }
+
+    private static void onEntityConversion(LivingConversionEvent.Pre event) {
+        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
+        Entity outcome = event.getOutcome().create(level);
+        if (outcome != null && SuppressionService.isSuppressed(new SuppressionContext(SuppressionAction.ENTITY_CONVERSION, level, event.getEntity(), ItemStack.EMPTY, outcome))) {
+            event.setCanceled(true);
+            event.setConversionTimer(Integer.MAX_VALUE);
+        }
+    }
+
+    private static void onEffectApplicable(MobEffectEvent.Applicable event) {
+        if (!(event.getEntity().level() instanceof ServerLevel)) return;
+        var effect = event.getEffectInstance().getEffect();
+        if ((effect.is(MobEffects.OOZING) || effect.is(MobEffects.INFESTED) || effect.is(MobEffects.WEAVING) || effect.is(MobEffects.WIND_CHARGED))
+                && SuppressionService.isProfileActive(event.getEntity(), CoreProfiles.ANOMALOUS_EFFECTS)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        }
     }
 
     private static void onUseTotem(LivingUseTotemEvent event) {

@@ -9,5 +9,8 @@ public enum SuppressionAction {
     DIMENSION_TRAVEL,
     TOTEM_USE,
     ENTITY_ABILITY,
-    PROJECTILE_SPAWN
+    PROJECTILE_SPAWN,
+    BLOCK_USE,
+    ENTITY_SPAWN,
+    ENTITY_CONVERSION
 }

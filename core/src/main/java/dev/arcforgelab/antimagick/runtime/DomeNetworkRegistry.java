@@ -82,23 +82,26 @@ public final class DomeNetworkRegistry {
         if (!(entity.level() instanceof ServerLevel level)) return Set.of();
         LevelIndex index = LEVELS.get(level);
         if (index == null) return Set.of();
-
         long position = entity.blockPosition().asLong();
         EntityCache cached = index.entityCache.get(entity);
         if (cached != null && cached.position == position && cached.revision == index.revision) return cached.profiles;
+        Set<ResourceLocation> result = profileIdsAt(level, entity.blockPosition());
+        index.entityCache.put(entity, new EntityCache(position, index.revision, result));
+        return result;
+    }
 
-        Set<DomeNode> candidates = index.cells.getOrDefault(cellKey(entity.blockPosition()), Collections.emptySet());
+    public static synchronized Set<ResourceLocation> profileIdsAt(ServerLevel level, BlockPos entityPos) {
+        LevelIndex index = LEVELS.get(level);
+        if (index == null) return Set.of();
+        Set<DomeNode> candidates = index.cells.getOrDefault(cellKey(entityPos), Collections.emptySet());
         Set<ResourceLocation> profiles = new HashSet<>();
-        BlockPos entityPos = entity.blockPosition();
         for (DomeNode node : candidates) {
             if (node.isDomeActive() && node.center().distSqr(entityPos) <= (double) node.radius() * node.radius()) {
                 profiles.addAll(node.profileIds());
             }
         }
 
-        Set<ResourceLocation> result = profiles.isEmpty() ? Set.of() : Set.copyOf(profiles);
-        index.entityCache.put(entity, new EntityCache(position, index.revision, result));
-        return result;
+        return profiles.isEmpty() ? Set.of() : Set.copyOf(profiles);
     }
 
     private static long cellKey(BlockPos position) {

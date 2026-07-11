@@ -10,6 +10,9 @@ authors="${mod_authors}"
 description='''${mod_description}'''
 logoFile="icon.png"
 
+[[mixins]]
+config="antimagick.mixins.json"
+
 [[dependencies.antimagick]]
 modId="neoforge"
 type="required"

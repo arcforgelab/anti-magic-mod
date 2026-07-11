@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.arcforgelab.antimagick.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["WitherSkullBlockMixin", "CarvedPumpkinBlockMixin", "EndCrystalItemMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

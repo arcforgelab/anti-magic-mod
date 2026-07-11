@@ -2,4 +2,10 @@
 
 Core читает предметы, сущности и эффекты категорий из стандартных Minecraft-тегов. Серверный datapack может расширить состав без пересборки мода.
 
-Чтобы добавить предмет в состав категории, создайте свой тег, например `data/example/tags/items/end_artifacts.json`, затем включите его как `#example:end_artifacts` в одноимённый тег категории Core. После `/reload` состав обновится.
+Чтобы добавить предмет в состав категории, создайте в своём datapack файл с тем же путём, например `data/antimagick/tags/items/end_artifacts.json`:
+
+```json
+{"replace": false, "values": ["example:your_item"]}
+```
+
+`replace: false` объединяет значения с набором Core. После `/reload` состав категории обновится.

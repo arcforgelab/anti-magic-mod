@@ -95,7 +95,7 @@ public final class DomeEvents {
     private static void onEffectApplicable(MobEffectEvent.Applicable event) {
         if (!(event.getEntity().level() instanceof ServerLevel)) return;
         var effect = event.getEffectInstance().getEffect();
-        if ((effect.is(MobEffects.OOZING) || effect.is(MobEffects.INFESTED) || effect.is(MobEffects.WEAVING) || effect.is(MobEffects.WIND_CHARGED))
+        if (effect.is(CategoryTags.ANOMALOUS_EFFECTS)
                 && SuppressionService.isProfileActive(event.getEntity(), CoreProfiles.ANOMALOUS_EFFECTS)) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }

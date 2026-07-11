@@ -108,14 +108,14 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
                 addRenderableWidget(Button.builder(Component.literal("-16"), button -> send(GeneratorMenu.RADIUS_DOWN)).bounds(x + 8, y + 28, 40, 18).build());
                 addRenderableWidget(Button.builder(Component.literal("+16"), button -> send(GeneratorMenu.RADIUS_UP)).bounds(x + window.width - 48, y + 28, 40, 18).build());
                 runButton = addRenderableWidget(Button.builder(runLabel(), button -> send(GeneratorMenu.TOGGLE_RUN)).bounds(x + 52, y + 28, window.width - 104, 18).build());
-                int profileY = y + 64;
-                for (int index = 0; index < menu.profiles().size() && profileY < y + window.height - 18; index++) {
+                int profileY = y + 60;
+                for (int index = 0; index < menu.profiles().size() && profileY <= y + window.height - 18; index++) {
                     SuppressionProfile profile = menu.profiles().get(index);
                     int profileIndex = index;
                     Button button = Button.builder(profileLabel(profile), ignored -> send(GeneratorMenu.PROFILE_BASE + profileIndex))
                         .bounds(x + 8, profileY, window.width - 16, 17).build();
                     profileButtons.put(profile, addRenderableWidget(button));
-                    profileY += 19;
+                    profileY += 17;
                 }
             }
             case CONSOLE -> {

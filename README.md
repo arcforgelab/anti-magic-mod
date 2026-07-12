@@ -30,24 +30,24 @@ Anti Magick lets server owners create powered, configurable suppression domes wi
 
 Install the Core on both server and clients. Install an add-on only when its target mod is installed on both sides; every add-on requires the Core.
 
-## Core Profiles
+## Core Categories
 
-- Enchanted-item attacks and use
-- Elytra flight
-- Teleportation
-- Dimension travel, including vanilla portals, as a separate option
-- Totems of Undying
-- Spawn eggs
+- Enchantments and enchanted equipment
+- Teleportation and dimension travel, including vanilla portals as a separate option
+- Totems of Undying and spawn eggs
+- Enchanting tables, beacons, conduits, ritual summons, sculk, and selected End artifacts
+- Trial spawners, vaults, ominous mechanics, Evoker magic, and selected lightning transformations
 - Tagged supernatural entity abilities and projectiles
+- Selected anomalous effects and death-related artifacts
 
-Normal weapons, tools, bows, shields, food, construction blocks, and technical mods are intentionally outside these Core rules. The profile screen is populated from the Core and all installed add-ons, using stable resource IDs rather than enum positions.
+Normal weapons, tools, bows, shields, food, Elytra flight, construction blocks, and technical mods are intentionally outside these Core rules. The category list is populated from the Core and all installed add-ons, using stable resource IDs rather than enum positions.
 
 ## Quick Start
 
 1. Build a hollow `3x3x3` containment shell: 20 containment frames on edges and corners, five flux emitters at face centres, and one observation glass at the remaining face centre. Leave the centre empty.
 2. Place the **Anti-Magick Field Controller** one block below and one block outside the observation glass, facing the structure. The placing player owns it.
 3. Supply Forge Energy, open the controller, use `/radius`, `/block <category>`, and `/start` in the console.
-4. To extend coverage, use a **Network Linker** on a completed owned controller and then on a powered relay. The relay stores that radius and profile selection, so it remains active from its own power even while the controller chunk is unloaded. Changes made to a loaded controller are synchronized to its loaded relays.
+4. To extend coverage, use a **Network Linker** on a completed owned controller and then on a powered relay. The relay stores that radius and category selection, so it remains active from its own power even while the controller chunk is unloaded. Changes made to a loaded controller are synchronized to its loaded relays.
 
 The controller consumes `baseFePerTick + radius / 16` FE per tick. Each relay consumes 10 FE per tick.
 
@@ -99,8 +99,8 @@ Every GitHub release should attach the Core JAR and every published add-on JAR w
 
 ## Русский
 
-**Anti Magick Core** создаёт питаемые энергией купола подавления и управляет только ванильными сверхъестественными механиками: зачарованиями, элитрами, телепортацией, тотемами, яйцами призыва и отдельными способностями существ. Зелья, алхимия и эффекты намеренно не входят в Core. Обычные предметы, технические и строительные моды Core не блокирует.
+**Anti Magick Core** создаёт питаемые энергией купола подавления и управляет только выбранными ванильными сверхъестественными механиками: зачарованиями, телепортацией, переходами между измерениями, тотемами, яйцами призыва, ритуалами, отдельными способностями существ и артефактами. Обычная алхимия, варочные стойки и стандартные эффекты зелий намеренно не входят в Core. Обычные предметы, элитры, технические и строительные моды Core не блокирует.
 
-Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свой переключатель и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную настройку, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока профиль не включён.
+Для каждого поддерживаемого мода выпускается отдельный аддон. Он добавляет в интерфейс контроллера свою категорию и не загружается без целевого мода. Переходы между измерениями вынесены в отдельную категорию, поэтому порталы в Нижний мир и другие измерения остаются доступными, пока она не включена.
 
 В контроллере есть экран **A.M. OS**: интерактивная «Консоль» и схематичная «Карта» ретрансляторов. Перед запуском A.M. BIOS проверяет конструкцию и запас FE; при ошибке загрузка останавливается до её устранения. После успешной проверки владелец создаёт первую учётную запись, а при каждом следующем открытии панели требуется логин и пароль. В сохранении остаётся только соль и хеш пары учётных данных, без открытого логина или пароля. Консоль сразу выполняет команды только для текущего контроллера: `/start`, `/stop`, `/radius`, `/block`, `/unblock`, `/categories`, `/status` и `/passwd <текущий> <новый>`. Для точечного запроса используйте `/status energy`, `/status radius`, `/status field`, `/status relays` или `/status categories`. Каждая команда получает ответ сервера; игровые команды, доступ к файлам и фоновое выполнение сценариев отсутствуют.

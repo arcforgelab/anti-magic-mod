@@ -16,17 +16,17 @@ Anti Magick lets server owners create powered, configurable suppression domes wi
 
 | Module | File | Purpose |
 | --- | --- | --- |
-| Core | `antimagick-0.1.0.jar` | Containment structure, controller, relay network, GUI, and vanilla profiles. Required. |
-| Bonfires | `antimagick_bonfires-0.1.0.jar` | Suppresses Bonfires travel when its profile is enabled. |
-| Ars Nouveau | `antimagick_ars_nouveau-0.1.0.jar` | Ars spells and summoned entities. |
-| Companions | `antimagick_companions-0.1.0.jar` | Weapon abilities and summoned entities. |
-| Etherology | `antimagick_etherology-0.1.0.jar` | Wand abilities and summoned entities. |
-| NeoOrigins | `antimagick_neoorigins-0.1.0.jar` | Active origin powers, including packet-triggered powers. |
-| The Aether | `antimagick_aether-0.1.0.jar` | Aether portal travel and weapon abilities. |
-| Deeper and Darker | `antimagick_deeperdarker-0.1.0.jar` | Otherside portal travel and staff abilities. |
-| The Twilight Forest | `antimagick_twilightforest-0.1.0.jar` | Portal travel, wands, summons, and supernatural boss actions. |
-| Bosses of Mass Destruction | `antimagick_bomd-0.1.0.jar` | Supernatural boss actions and summons. |
-| Staff Mod | `antimagick_avm_staff-0.1.0.jar` | Staff abilities and summoned entities. |
+| Core | `antimagick-0.1.2.jar` | Containment structure, controller, relay network, GUI, and vanilla profiles. Required. |
+| Bonfires | `antimagick_bonfires-0.1.2.jar` | Suppresses Bonfires travel when its profile is enabled. |
+| Ars Nouveau | `antimagick_ars_nouveau-0.1.2.jar` | Ars spells and summoned entities. |
+| Companions | `antimagick_companions-0.1.2.jar` | Weapon abilities and summoned entities. |
+| Etherology | `antimagick_etherology-0.1.2.jar` | Wand abilities and summoned entities. |
+| NeoOrigins | `antimagick_neoorigins-0.1.2.jar` | Active origin powers, including packet-triggered powers. |
+| The Aether | `antimagick_aether-0.1.2.jar` | Aether portal travel and weapon abilities. |
+| Deeper and Darker | `antimagick_deeperdarker-0.1.2.jar` | Otherside portal travel and staff abilities. |
+| The Twilight Forest | `antimagick_twilightforest-0.1.2.jar` | Portal travel, wands, summons, and supernatural boss actions. |
+| Bosses of Mass Destruction | `antimagick_bomd-0.1.2.jar` | Supernatural boss actions and summons. |
+| Staff Mod | `antimagick_avm_staff-0.1.2.jar` | Staff abilities and summoned entities. |
 
 Install the Core on both server and clients. Install an add-on only when its target mod is installed on both sides; every add-on requires the Core.
 
@@ -93,7 +93,9 @@ Third-party integrations register a `SuppressionCategory` and its rule through t
 
 ## Releases
 
-GitLab CI builds every module on every branch. A tag matching `vX.Y.Z` uploads all module JARs to GitHub Releases. Modrinth and CurseForge publish the Core when their protected variables are configured; add-ons can use separate project variables or be uploaded from the GitHub release artifact.
+Current release: `0.1.2`.
+
+Every GitHub release should attach the Core JAR and every published add-on JAR with the same version. GitLab CI can create a GitHub release when its pipeline receives a tag matching `vX.Y.Z` and its release variables are configured. Modrinth and CurseForge publish the Core when their protected variables are configured; add-ons use their own Modrinth projects or can be downloaded from the GitHub release artifact.
 
 ## Русский
 

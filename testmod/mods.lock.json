@@ -1,0 +1,194 @@
+[
+  {
+    "group": "base",
+    "project": "s4OWxYQQ",
+    "id": "Gzh2DpBL",
+    "filename": "irons_spellbooks-1.21.1-3.16.4.jar",
+    "url": "https://cdn.modrinth.com/data/s4OWxYQQ/versions/Gzh2DpBL/irons_spellbooks-1.21.1-3.16.4.jar",
+    "sha512": "05309957ea3fee35c337b001b8a6d9d457a2d299f1c36ab376de18fae10a8d7ae61688b0a746ddde15667bab532627999e7c8ae140f23e9af721c4a0e642d957"
+  },
+  {
+    "group": "base",
+    "project": "vvuO3ImH",
+    "id": "8lywiRts",
+    "filename": "curios-neoforge-9.6.1+1.21.1.jar",
+    "url": "https://cdn.modrinth.com/data/vvuO3ImH/versions/8lywiRts/curios-neoforge-9.6.1%2B1.21.1.jar",
+    "sha512": "da2b98fac6c9c01cddbc37e35392f9ba4ef430b580549297bfbff2f04632d31b63da66f5db281e28bc7828f7a0f31672c0a71008ac8f2f530fe43e78ae0c4bc0"
+  },
+  {
+    "group": "base",
+    "project": "8BmcQJ2H",
+    "id": "k7D9pAsm",
+    "filename": "geckolib-neoforge-1.21.1-4.9.6.jar",
+    "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/k7D9pAsm/geckolib-neoforge-1.21.1-4.9.6.jar",
+    "sha512": "71c0a40068fcaeae30d22aae098de107a50d3584aac38f38e0479bd299e7bc1529c8bbdcf1176a7b92ed95fb841e636f07afeb41ab205a5e9ee857231409cf33"
+  },
+  {
+    "group": "base",
+    "project": "gedNE4y2",
+    "id": "HJZB6bmA",
+    "filename": "player-animation-lib-forge-2.0.4+1.21.1.jar",
+    "url": "https://cdn.modrinth.com/data/gedNE4y2/versions/HJZB6bmA/player-animation-lib-forge-2.0.4%2B1.21.1.jar",
+    "sha512": "fc00450fb6c95ec1779021bdc726122dacb5915c6baddaacc981cd221b01b8db35f2a0dfde5d6fa6766d877266dc82f58854f571ea53cc5c4d468b80e1548a5f"
+  },
+  {
+    "group": "base",
+    "project": "9nfaJPtX",
+    "id": "26w23ufT",
+    "filename": "irons_lib-1.21.1-2.4.0.jar",
+    "url": "https://cdn.modrinth.com/data/9nfaJPtX/versions/26w23ufT/irons_lib-1.21.1-2.4.0.jar",
+    "sha512": "48d6996d935be45c6da1013a493559fcc781d994662e4d51b8bf2086ae77e80f92831b885c5f413fd2640bad15b32abd935af327daabc9e8497dae1ec12027ed"
+  },
+  {
+    "group": "base",
+    "project": "gu7yAYhd",
+    "id": "2jhB1Ii4",
+    "filename": "cc-tweaked-1.21.1-forge-1.122.0.jar",
+    "url": "https://cdn.modrinth.com/data/gu7yAYhd/versions/2jhB1Ii4/cc-tweaked-1.21.1-forge-1.122.0.jar",
+    "sha512": "a111e0afd652843051017149517e8d3b24c17264a8484b50958a9ce108a83991c281e5080c7ae4ad56451b87eb16df52874bfef784ec8b4270d2c57e2d0b84e1"
+  },
+  {
+    "group": "neo",
+    "project": "RUtQ9kfe",
+    "id": "o24YXC4E",
+    "filename": "neoorigins-2.2.46+1.21.1.jar",
+    "url": "https://cdn.modrinth.com/data/RUtQ9kfe/versions/o24YXC4E/neoorigins-2.2.46%2B1.21.1.jar",
+    "sha512": "da827fd4762d274ccac0cc8fe1d9cf1eeb168b89a2a682d6dc0ed7c99133c209d98420a2433725d63e845a5eb65305fcd6ff00e908da5ad5fffc00399f6eb01e"
+  },
+  {
+    "group": "origins",
+    "project": "QaMa6tXQ",
+    "id": "L4UUX3FG",
+    "filename": "origins-0.3.jar",
+    "url": "https://cdn.modrinth.com/data/QaMa6tXQ/versions/L4UUX3FG/origins-0.3.jar",
+    "sha512": "af69bbfba1ce8f8c9acf4d90acb0f685e296244c01c0e6c418c961516ce916814e7c2669e6e5736e08dc4e47f9acf4e6412d8b8617554361600748be8ff8bd77"
+  },
+  {
+    "group": "origins",
+    "project": "XbiLGMMU",
+    "id": "Jpcw76rq",
+    "filename": "jupiter-2.3.7-1.21.1-neoforge.jar",
+    "url": "https://cdn.modrinth.com/data/XbiLGMMU/versions/Jpcw76rq/jupiter-2.3.7-1.21.1-neoforge.jar",
+    "sha512": "b91665a0e7e74d7bfdc3903a297bc97477fdeea49c43e03f1de000cbb09422bf35d06a6f67a68c36029be23cd35b753770354967f25b8f09473654ea85473ee0"
+  },
+  {
+    "group": "legacy",
+    "project": "LL8MjxJr",
+    "id": "wSjIxyjM",
+    "filename": "origins-1.11.10.3.jar",
+    "url": "https://cdn.modrinth.com/data/LL8MjxJr/versions/wSjIxyjM/origins-1.11.10.3.jar",
+    "sha512": "9950940f565ed92be0a64ed508bf5318ce32dfc9a6359e5e31780b26a5bd455a3d80e715d89378268265f9de2631acd8cf7d7c009ae44c4cfb1187d2085738e5"
+  },
+  {
+    "group": "extra",
+    "project": "TKB6INcv",
+    "id": "QdnXYimH",
+    "filename": "ars_nouveau-1.21.1-5.14.0.jar",
+    "url": "https://cdn.modrinth.com/data/TKB6INcv/versions/QdnXYimH/ars_nouveau-1.21.1-5.14.0.jar",
+    "sha512": "b0b378a1178cd339f0278cce2352a950300738510efb3070b9c91cd3df420948fd35f7c6a0dfec5937cb1f39680bf744b1936928054e130cb99ec670c73bf62a"
+  },
+  {
+    "group": "extra",
+    "project": "fnAffV0n",
+    "id": "TuD0Zvi3",
+    "filename": "deeperdarker-neoforge-1.21.1-1.4.1.jar",
+    "url": "https://cdn.modrinth.com/data/fnAffV0n/versions/TuD0Zvi3/deeperdarker-neoforge-1.21.1-1.4.1.jar",
+    "sha512": "38d8d87878f39a063feb029db17702bedadf7554233ae56db6018c21225b6dff4d4cc31f4b0995254fd488e2a687f3b15bf9647c59dd42b9032791d34316ed0c"
+  },
+  {
+    "group": "extra",
+    "project": "ArBFNu9T",
+    "id": "ZPnBgXjW",
+    "filename": "companions-neoforge-1.21.1-1.3.9.jar",
+    "url": "https://cdn.modrinth.com/data/ArBFNu9T/versions/ZPnBgXjW/companions-neoforge-1.21.1-1.3.9.jar",
+    "sha512": "bc5f7320a2fe9c6e4bdc531bb26177ccd1b36cd5ecfa508d76d59e54f2cfc3d625153fa44ee6deb5e77acbdb6a3f88cea28467358bd1d93593174c530ac181a0"
+  },
+  {
+    "group": "extra",
+    "project": "hFUzfDsn",
+    "id": "snhDYBxP",
+    "filename": "BOMD-NeoForge-1.21-1.3.3.jar",
+    "url": "https://cdn.modrinth.com/data/hFUzfDsn/versions/snhDYBxP/BOMD-NeoForge-1.21-1.3.3.jar",
+    "sha512": "29a35ed7ce6d0832614b526295f33c3b92a136c1c235ccea3ce0312543e05ee7353d22e4814cbad884824e4381d32a7835e73d72d06c0fed53a9f5fc6b275951"
+  },
+  {
+    "group": "extra",
+    "project": "YhmgMVyu",
+    "id": "K5X5qMwG",
+    "filename": "aether-1.21.1-1.5.10-neoforge.jar",
+    "url": "https://cdn.modrinth.com/data/YhmgMVyu/versions/K5X5qMwG/aether-1.21.1-1.5.10-neoforge.jar",
+    "sha512": "4b004daed6d09362646e204f068dee28e80523e705e862778036c492775672071ca9cc95f9574a842f34d2e058b46138c6154c6a2f251dcdad7a8803907dad46"
+  },
+  {
+    "group": "extra",
+    "project": "amg8VIPH",
+    "id": "oxlYGdMR",
+    "filename": "Bonfires-1.21.1-1.2.20b-neoforge-88de527.jar",
+    "url": "https://cdn.modrinth.com/data/amg8VIPH/versions/oxlYGdMR/Bonfires-1.21.1-1.2.20b-neoforge-88de527.jar",
+    "sha512": "c7512aba407304fdbb74f2d4a3af6b3eb62a2221740b01853922e49d2c079e4717ddc39e56002d260ac29f5e95d5849c05cc6b91efc6ad16f6fcb881f6df9122"
+  },
+  {
+    "group": "extra",
+    "project": "wV3GnJUf",
+    "id": "ciSElqnj",
+    "filename": "staff-mod-1.0.0-beta.1-neoforge.1.21.jar",
+    "url": "https://cdn.modrinth.com/data/wV3GnJUf/versions/ciSElqnj/staff-mod-1.0.0-beta.1-neoforge.1.21.jar",
+    "sha512": "85e2dab1394b25b33a10403a3290997fea4d13fabd586f31cd6ed6dc0fd414e0923c33f6193570febc249c3da96b17088fbbaef5eb311f8bc85f41b7a7105c14"
+  },
+  {
+    "group": "extra",
+    "project": "lhGA9TYQ",
+    "id": "xGfBrBzj",
+    "filename": "architectury-13.0.12-neoforge.jar",
+    "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/xGfBrBzj/architectury-13.0.12-neoforge.jar",
+    "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f"
+  },
+  {
+    "group": "extra",
+    "project": "ordsPcFz",
+    "id": "9ZlVvei8",
+    "filename": "kotlinforforge-5.13.0-all.jar",
+    "url": "https://cdn.modrinth.com/data/ordsPcFz/versions/9ZlVvei8/kotlinforforge-5.13.0-all.jar",
+    "sha512": "64a26f73e3299ad09b350d3421e3f97a5ccd158d1936fb50fc57f3c88bf6fd33814568bf43a0886f79ada4be65d65d232d9e20a901833150ec5b89a01c46d459"
+  },
+  {
+    "group": "extra",
+    "project": "9s6osm5g",
+    "id": "izKINKFg",
+    "filename": "cloth-config-15.0.140-neoforge.jar",
+    "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/izKINKFg/cloth-config-15.0.140-neoforge.jar",
+    "sha512": "aaf9b010955b8cd294e5a92f069985b18729fd5e2cf22d351f1dff9680f15488688803ec41e77e941cbde130ceb535014ca4c868047d80ab69c2d508e216654d"
+  },
+  {
+    "group": "extra",
+    "project": "GkIc6rRo",
+    "id": "5wbxkBQ1",
+    "filename": "CerbonsAPI-NeoForge-1.21-1.3.0.jar",
+    "url": "https://cdn.modrinth.com/data/GkIc6rRo/versions/5wbxkBQ1/CerbonsAPI-NeoForge-1.21-1.3.0.jar",
+    "sha512": "6bd24b718d532cdd0c49150eefc223b4d7c3550bbc81d5c65ed84b704bf3c8e20d3cb3524082688383cc4aba38e190921976b056b84d5755670c5399a7c7e627"
+  },
+  {
+    "group": "extra",
+    "project": "hAnl9nbm",
+    "id": "xeWvVUMC",
+    "filename": "knightlib-neoforge-1.21.1-2.1.1.jar",
+    "url": "https://cdn.modrinth.com/data/hAnl9nbm/versions/xeWvVUMC/knightlib-neoforge-1.21.1-2.1.1.jar",
+    "sha512": "c5a78d374137c3a14d9738a93918c4f35b54ce077e3134ca15d2ee5bf64ae23054794157b336f00232c526d68ee2e37143ba81cc7a770fb854361e649edf1c45"
+  },
+  {
+    "group": "origins",
+    "project": "curseforge:1614044",
+    "id": "8452456",
+    "filename": "origins_legacy_support-1.0-beta.1.jar",
+    "url": "https://edge.forgecdn.net/files/8452/456/origins_legacy_support-1.0-beta.1.jar",
+    "sha512": "1283edeeadaf2ed91c02854cb8fa851eea32543524c1837b745e029ef969955a731509a69f8c5c67f9153b342200c9dcfe547b02baec421c84bb5808c9cbf1d9"
+  },
+  {
+    "group": "extra",
+    "project": "ccKDOlHs",
+    "id": "NMCHU6DZ",
+    "filename": "owo-lib-neoforge-0.12.15.5-beta.1+1.21.jar",
+    "url": "https://cdn.modrinth.com/data/ccKDOlHs/versions/NMCHU6DZ/owo-lib-neoforge-0.12.15.5-beta.1%2B1.21.jar",
+    "sha512": "4de5c5d52139244b8c5260d641087664d992624b822599a32e03c08eb133be854a2f413667dbca1e55772445b04a70210c17b3bc13e3c88e425e7d928104b9fa"
+  }
+]

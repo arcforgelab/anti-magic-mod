@@ -13,7 +13,7 @@ config="antimagick_neoorigins.mixins.json"
 [[dependencies.antimagick_neoorigins]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.antimagick_neoorigins]]

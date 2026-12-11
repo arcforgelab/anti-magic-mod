@@ -12,7 +12,7 @@ description='''${mod_description}'''
 [[dependencies.antimagick_companions]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 

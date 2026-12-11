@@ -12,7 +12,7 @@ config="antimagick_bomd.mixins.json"
 [[dependencies.antimagick_bomd]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.antimagick_bomd]]

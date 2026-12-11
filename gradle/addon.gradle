@@ -1,3 +1,5 @@
+version = addon_version
+
 base {
     archivesName = addon_id
 }
@@ -24,7 +26,8 @@ tasks.named('processResources', ProcessResources) {
             addon_id: addon_id,
             addon_name: addon_name,
             mod_license: mod_license,
-            mod_version: mod_version,
+            mod_version: project.version,
+            core_version_range: addon_core_version_range,
             mod_authors: mod_authors,
             mod_description: addon_description,
             neo_version: neo_version,

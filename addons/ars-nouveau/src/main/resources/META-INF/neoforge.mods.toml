@@ -15,7 +15,7 @@ config="antimagick_ars_nouveau.mixins.json"
 [[dependencies.antimagick_ars_nouveau]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 

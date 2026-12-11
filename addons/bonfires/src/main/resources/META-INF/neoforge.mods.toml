@@ -15,7 +15,7 @@ config="antimagick_bonfires.mixins.json"
 [[dependencies.antimagick_bonfires]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 

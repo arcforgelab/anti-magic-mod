@@ -10,7 +10,7 @@ description='''${mod_description}'''
 [[dependencies.antimagick_etherology]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.antimagick_etherology]]

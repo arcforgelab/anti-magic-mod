@@ -1,11 +1,8 @@
 name: Publish GitHub Wiki
 on:
   workflow_call:
-    secrets:
-      WIKI_TOKEN:
-        required: false
 permissions:
-  contents: read
+  contents: write
 concurrency: publish-anti-magick-wiki
 jobs:
   publish:
@@ -16,21 +13,42 @@ jobs:
         with:
           persist-credentials: false
       - name: Sync tracked pages without removing community pages
+        shell: bash
         env:
-          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ -z "$WIKI_TOKEN" ]]; then echo "::notice::Wiki publishing disabled"; exit 0; fi
-          auth=$(printf 'x-access-token:%s' "$WIKI_TOKEN" | base64 -w0)
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "${GH_TOKEN:?Missing workflow token}" | base64 -w0)
           echo "::add-mask::$auth"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="Authorization: Basic $auth"
-          [[ $(git ls-remote origin refs/heads/main | cut -f1) == "$GITHUB_SHA" ]] || exit 0
-          git clone https://github.com/arcforgelab/anti-magic-mod.wiki.git wiki-remote
-          cp wiki/*.md wiki-remote/
-          cd wiki-remote
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- '*.md'
-          git diff --cached --quiet && exit 0
-          git commit -m "docs: synchronize wiki from $GITHUB_SHA"
-          git push
+
+          # An authentication or transport error must fail the job, even in a stale run.
+          main=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$main" != "$GITHUB_SHA" ]]; then
+            echo "::notice::Skipping Wiki sync for superseded commit $GITHUB_SHA"
+            exit 0
+          fi
+
+          git clone --depth=1 https://github.com/arcforgelab/anti-magic-mod.wiki.git wiki-remote
+          pages=(wiki/*.md)
+          cp --remove-destination -- "${pages[@]}" wiki-remote/
+          git -C wiki-remote add -f -- "${pages[@]#wiki/}"
+          staged=$(git -C wiki-remote write-tree)
+          current=$(git -C wiki-remote rev-parse 'HEAD^{tree}')
+          if [[ "$staged" != "$current" ]]; then
+            git -C wiki-remote -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "docs: synchronize wiki from $GITHUB_SHA"
+            git -C wiki-remote push
+          fi
+
+          remote=$(git -C wiki-remote ls-remote --exit-code origin HEAD | cut -f1)
+          expected=$(git -C wiki-remote rev-parse HEAD)
+          [[ "$remote" == "$expected" ]] || { echo "::error::Unexpected Wiki HEAD"; exit 1; }
+          for path in "${pages[@]}"; do
+            source_blob=$(git rev-parse "$GITHUB_SHA:$path")
+            published_blob=$(git -C wiki-remote rev-parse "$remote:${path#wiki/}")
+            [[ "$published_blob" == "$source_blob" ]] || { echo "::error::Wiki mismatch for $path"; exit 1; }
+          done
+          echo "Verified ${#pages[@]} Wiki pages at $remote against $GITHUB_SHA"

@@ -15,7 +15,7 @@ public final class ConsoleAssistanceGameTests {
     @GameTest(template = "dismantling_empty")
     public static void completionOffersOnlyPublicCommandsAndCyclesWithoutLosingItsOriginalPrefix(GameTestHelper helper) {
         List<String> categories = List.of("antimagick:teleport", "antimagick:totems", "test_addon:rituals");
-        Set<String> publicCommands = Set.of("/help", "/start", "/stop", "/shutdown", "/radius", "/block", "/unblock",
+        Set<String> publicCommands = Set.of("/help", "/start", "/stop", "/shutdown", "/computer", "/radius", "/block", "/unblock",
                 "/categories", "/status", "/passwd", "/clear", "/copy");
         List<String> root = ConsoleAssistance.candidates("/", categories);
         helper.assertTrue(Set.copyOf(root).equals(publicCommands) && root.size() == publicCommands.size(),

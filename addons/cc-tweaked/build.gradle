@@ -1,0 +1,17 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.192'
+}
+
+ext {
+    addon_id = 'antimagick_cc_tweaked'
+    addon_name = 'Anti Magick: CC: Tweaked'
+    addon_description = 'Control fields from Lua with explicit owner consent.'
+    target_mod_id = 'computercraft'
+    target_mod_version_range = '[1.122.0,1.123)'
+}
+apply from: rootProject.file('gradle/addon.gradle')
+
+repositories { maven { url = 'https://api.modrinth.com/maven' } }
+dependencies { implementation 'maven.modrinth:cc-tweaked:2jhB1Ii4' }

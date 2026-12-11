@@ -1,0 +1,14 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.192'
+}
+
+ext {
+    addon_id = 'antimagick_origins'
+    addon_name = 'Anti Magick: Origins'
+    addon_description = 'Suppress active powers in Origins (NeoForge) and Origins Legacy: NeoForged.'
+    target_mod_id = 'origins'
+    target_mod_version_range = '[0.3,0.4),[1.11.10.3,1.12)'
+}
+apply from: rootProject.file('gradle/addon.gradle')

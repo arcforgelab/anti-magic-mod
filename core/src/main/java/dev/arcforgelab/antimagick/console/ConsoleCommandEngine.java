@@ -29,6 +29,7 @@ public final class ConsoleCommandEngine {
         if (privateResult != null) return privateResult;
         return switch (command) {
             case "help" -> help(words);
+            case "computer" -> computer(controller, player, words);
             case "start" -> start(controller, words);
             case "stop" -> stop(controller, words);
             case "shutdown" -> shutdown(controller, player, words);
@@ -54,6 +55,7 @@ public final class ConsoleCommandEngine {
             case "categories" -> ok("/categories - список категорий и их состояний.");
             case "status" -> ok("/status [field|energy|radius|relays|categories] - общий или точечный статус.");
             case "passwd" -> ok("/passwd <текущий_пароль> <новый_пароль> - сменить пароль текущей учётной записи.");
+            case "computer" -> ok("/computer on|off - разрешить или запретить управление с подключённых компьютеров.");
             case "help" -> ok("/help [команда] - справка по командам.");
             default -> error("Нет справки для /" + words[1] + ".");
         };
@@ -65,7 +67,18 @@ public final class ConsoleCommandEngine {
                 "/block <категория>, /unblock <категория> - правила подавления.",
                 "/categories - категории; /status [параметр] - параметры поля.",
                 "/passwd <текущий> <новый> - сменить пароль.",
+                "/computer on|off - управление через CC: Tweaked.",
                 "/help [команда] - подробная справка."));
+    }
+
+    private static Result computer(GeneratorBlockEntity controller, ServerPlayer player, String[] words) {
+        if (words.length != 2 || !(words[1].equals("on") || words[1].equals("off"))) return error("Синтаксис: /computer on|off");
+        boolean enabled = words[1].equals("on");
+        if (enabled && (!net.neoforged.fml.ModList.get().isLoaded("computercraft")
+                || !net.neoforged.fml.ModList.get().isLoaded("antimagick_cc_tweaked")
+                || !AntiMagickConfig.integrationEnabled("antimagick_cc_tweaked"))) return error("Интеграция CC: Tweaked недоступна.");
+        if (!controller.setComputerAccess(player, enabled)) return error("Нужен вход владельца рядом с контроллером вне режима обслуживания.");
+        return ok(enabled ? "Разрешено управление со всех подключённых компьютеров." : "Управление с компьютеров запрещено.");
     }
 
     private static Result start(GeneratorBlockEntity controller, String[] words) {

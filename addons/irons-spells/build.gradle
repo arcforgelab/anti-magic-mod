@@ -9,26 +9,17 @@ ext {
     addon_name = "Anti Magick: Iron's Spells 'n Spellbooks"
     addon_description = "Iron's Spells 'n Spellbooks integration for Anti Magick."
     target_mod_id = 'irons_spellbooks'
-    target_mod_version_range = '[1.21.1-3.16.2,)'
+    target_mod_version_range = '[1.21.1-3.16.4,1.21.1-3.17)'
 }
 apply from: rootProject.file('gradle/addon.gradle')
 
-repositories {
-    maven { url = 'https://api.modrinth.com/maven' }
-    maven { url = 'https://maven.theillusivec4.top/' }
-    maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
-    maven { url = 'https://maven.kosmx.dev/' }
-    maven { url = 'https://code.redspace.io/snapshots' }
-}
+repositories { maven { url = 'https://api.modrinth.com/maven' } }
 
+// Immutable Modrinth version IDs for NeoForge 1.21.1. No moving snapshots.
 dependencies {
-    compileOnly 'maven.modrinth:irons-spells-n-spellbooks:1.21.1-3.16.2'
-    compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
-    compileOnly 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.5.1'
-
-    runtimeOnly 'maven.modrinth:irons-spells-n-spellbooks:1.21.1-3.16.2'
-    runtimeOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1'
-    runtimeOnly 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.5.1'
-    runtimeOnly 'dev.kosmx.player-anim:player-animation-lib-forge:2.0.1+1.21.1'
-    runtimeOnly 'io.redspace:irons_lib:1.21.1-2.1.0-SNAPSHOT'
+    implementation 'maven.modrinth:irons-spells-n-spellbooks:Gzh2DpBL'
+    implementation 'maven.modrinth:curios:8lywiRts'
+    implementation 'maven.modrinth:geckolib:k7D9pAsm'
+    runtimeOnly 'maven.modrinth:playeranimator:HJZB6bmA'
+    runtimeOnly 'maven.modrinth:irons-lib:26w23ufT'
 }

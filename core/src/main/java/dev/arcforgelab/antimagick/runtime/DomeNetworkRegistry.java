@@ -25,6 +25,11 @@ public final class DomeNetworkRegistry {
     private static final int CELL_SIZE = 128;
     private static final WeakHashMap<ServerLevel, LevelIndex> LEVELS = new WeakHashMap<>();
 
+    /** A server config reload can change the allowed profiles without moving any entity. */
+    public static synchronized void invalidateProfiles() {
+        LEVELS.values().forEach(LevelIndex::bumpRevision);
+    }
+
     public static synchronized void add(ServerLevel level, DomeNode node) {
         LevelIndex index = LEVELS.computeIfAbsent(level, ignored -> new LevelIndex());
         index.nodes.add(node);
@@ -103,6 +108,7 @@ public final class DomeNetworkRegistry {
             }
         }
 
+        profiles.removeIf(id -> !dev.arcforgelab.antimagick.config.AntiMagickConfig.integrationEnabled(id.getNamespace()));
         return profiles.isEmpty() ? Set.of() : Set.copyOf(profiles);
     }
 

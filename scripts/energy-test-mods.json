@@ -1,5 +1,5 @@
 {
-  "neo_version": "21.1.256",
+  "neo_version": "21.1.268",
   "files": [
     {
       "filename": "BuildCraft-Community-Edition-8.0.25+1.21.1+neoforge.jar",
@@ -37,9 +37,9 @@
       "url": "https://cdn.modrinth.com/data/xmhmr70o/versions/PIMi40Ga/electrodynamics-1.21.1-1.1.0.jar"
     },
     {
-      "filename": "gtceu-1.21.1-8.0.0-SNAPSHOT+20261023-132814-5e9817b.jar",
-      "sha512": "14cf8d7eff7eb7bf794da75b0aa8e9f78e23383a7c599dc37740f6eb41962f99a210a279ef50295190f33a2cae0b237a30ab55360b7237ff610fbcd31079af46",
-      "url": "https://github.com/GregTechCEu/GregTech-Modern/releases/download/latest-1.21/gtceu-1.21.1-8.0.0-SNAPSHOT%2B20261023-132814-5e9817b.jar"
+      "filename": "gtceu-1.21.1-8.0.0-SNAPSHOT+20261211-203633-e1b18a9.jar",
+      "sha512": "90971104fc6a521dfdea2629dd8fe08d20cc840e90e6cb4a6737bc9512f5284b4c1b961912d25300d42c427910e08d003c880a231978cb8963a7ce0033c6aea2",
+      "url": "https://github.com/GregTechCEu/GregTech-Modern/releases/download/latest-1.21/gtceu-1.21.1-8.0.0-SNAPSHOT%2B20261211-203633-e1b18a9.jar"
     },
     {
       "filename": "guideme-21.1.20.jar",

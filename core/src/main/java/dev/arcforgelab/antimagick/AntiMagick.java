@@ -19,6 +19,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import dev.arcforgelab.antimagick.runtime.DomeNetworkRegistry;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -36,6 +38,9 @@ public final class AntiMagick {
         modBus.addListener(ModCapabilities::register);
         modBus.addListener(AntiMagick::addCreativeTabItems);
         modBus.addListener(AntiMagick::registerPayloads);
+        modBus.addListener((ModConfigEvent.Reloading event) -> {
+            if (event.getConfig().getSpec() == AntiMagickConfig.SPEC) DomeNetworkRegistry.invalidateProfiles();
+        });
         container.registerConfig(ModConfig.Type.SERVER, AntiMagickConfig.SPEC);
         DomeEvents.register();
     }

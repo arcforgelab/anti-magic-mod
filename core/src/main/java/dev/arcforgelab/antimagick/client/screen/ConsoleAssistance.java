@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /** Explicit public commands only: private operations and credentials never enter recall or suggestions. */
 public final class ConsoleAssistance {
-    private static final List<String> PUBLIC_COMMANDS = List.of("help", "start", "stop", "shutdown", "radius", "block", "unblock", "categories", "status", "passwd", "clear", "copy");
+    private static final List<String> PUBLIC_COMMANDS = List.of("help", "start", "stop", "shutdown", "computer", "radius", "block", "unblock", "categories", "status", "passwd", "clear", "copy");
     private final List<String> history = new ArrayList<>();
     private int cursor;
     private String draft = "", completionSeed = "", lastCompletion = "";
@@ -44,6 +44,7 @@ public final class ConsoleAssistance {
         String command = lower.substring(1, space), prefix = lower.substring(space + 1);
         List<String> choices = switch (command) {
             case "help" -> PUBLIC_COMMANDS.stream().filter(name -> !name.equals("clear") && !name.equals("copy")).toList();
+            case "computer" -> List.of("on", "off");
             case "status" -> List.of("field", "energy", "radius", "relays", "categories");
             case "block", "unblock" -> categories.stream().flatMap(value -> value.startsWith("antimagick:")
                     ? java.util.stream.Stream.of(value.substring("antimagick:".length()), value) : java.util.stream.Stream.of(value)).distinct().toList();

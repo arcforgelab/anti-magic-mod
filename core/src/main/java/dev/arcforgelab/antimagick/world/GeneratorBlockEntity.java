@@ -58,6 +58,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
     private BlockPos structureCenter;
     private boolean requestedActive;
     private boolean maintenanceMode;
+    private boolean computerAccess;
     private boolean active;
     private int ticksSinceSave;
     private String accountSalt = "";
@@ -270,7 +271,21 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         syncRenderState();
         setChanged();
     }
+    public boolean setComputerAccess(ServerPlayer player, boolean enabled) {
+        if (!isOwner(player.getUUID()) || !isAuthorized(player) || player.level() != level
+                || player.distanceToSqr(worldPosition.getCenter()) > 64 || (enabled && maintenanceMode)) return false;
+        computerAccess = enabled;
+        setChanged();
+        return true;
+    }
+
+    public boolean allowsComputerAccess() {
+        if (maintenanceMode || !AntiMagickConfig.integrationEnabled("antimagick_cc_tweaked")) return false;
+        return owner == null ? AntiMagickConfig.ALLOW_OWNERLESS_COMPUTERS.get() : computerAccess;
+    }
+
     public void shutdownForMaintenance() {
+        computerAccess = false;
         maintenanceMode = true;
         setRequestedActive(false);
     }
@@ -369,6 +384,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         if (structureCenter != null) tag.putLong("StructureCenter", structureCenter.asLong());
         tag.putBoolean("RequestedActive", requestedActive);
         tag.putBoolean("MaintenanceMode", maintenanceMode);
+        tag.putBoolean("ComputerAccess", computerAccess);
         tag.putString("AccountSalt", accountSalt);
         tag.putString("AccountHash", accountHash);
         ListTag profiles = new ListTag();
@@ -386,6 +402,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         structureCenter = tag.contains("StructureCenter") ? BlockPos.of(tag.getLong("StructureCenter")) : null;
         requestedActive = tag.getBoolean("RequestedActive");
         maintenanceMode = tag.getBoolean("MaintenanceMode");
+        computerAccess = owner != null && !maintenanceMode && tag.getBoolean("ComputerAccess");
         accountSalt = tag.getString("AccountSalt");
         accountHash = tag.getString("AccountHash");
         profileIds.clear();
@@ -404,6 +421,7 @@ public final class GeneratorBlockEntity extends BlockEntity implements DomeNode,
         tag.putUUID("NetworkId", UUID.randomUUID());
         tag.putBoolean("RequestedActive", false);
         tag.putBoolean("MaintenanceMode", true);
+        tag.remove("ComputerAccess");
         return tag;
     }
 

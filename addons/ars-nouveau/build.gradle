@@ -9,6 +9,6 @@ ext {
     addon_name = 'Anti Magick: Ars Nouveau'
     addon_description = 'Ars Nouveau integration for Anti Magick.'
     target_mod_id = 'ars_nouveau'
-    target_mod_version_range = '[5.11.1,)'
+    target_mod_version_range = '[5.14.0,)'
 }
 apply from: rootProject.file('gradle/addon.gradle')

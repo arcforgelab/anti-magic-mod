@@ -2,8 +2,13 @@ package dev.arcforgelab.antimagick.world;
 
 import com.mojang.serialization.MapCodec;
 import dev.arcforgelab.antimagick.registry.ModBlockEntities;
+import dev.arcforgelab.antimagick.registry.ModItems;
+import dev.arcforgelab.antimagick.runtime.BlockOwnership;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -42,8 +47,15 @@ public final class GeneratorBlock extends BaseEntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator) {
             if (placer instanceof Player player) generator.setOwner(player.getUUID());
+            if (level instanceof ServerLevel server && placer instanceof Player player) BlockOwnership.recordPlacement(server, pos, player);
             generator.tryAttachStructure();
         }
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(ModItems.MAINTENANCE_WRENCH.get()) || stack.is(ModItems.LINKER.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override
@@ -53,6 +65,16 @@ public final class GeneratorBlock extends BaseEntityBlock {
             else player.openMenu(generator);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof GeneratorBlockEntity generator) {
+            generator.emergencyShutdown(null);
+            BlockOwnership.release((ServerLevel) level, pos);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

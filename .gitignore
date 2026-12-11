@@ -14,3 +14,10 @@ error.txt
 # Local screenshots, logs, crash reports, and other development attachments.
 /dev-materials/*
 !/dev-materials/README.md
+
+# Local server overlay, excluded from the public repository.
+/core/src/privateServer/
+/core/src/privateServerTest/
+/docs/internal/
+/scripts/build-editions.sh
+.gradle-ci/

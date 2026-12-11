@@ -22,10 +22,16 @@ public final class ConsoleCommandEngine {
         String[] words = input.substring(1).trim().split("\\s+");
         if (words.length == 0 || words[0].isEmpty()) return error("Введите команду. Список: /help");
         String command = words[0].toLowerCase(Locale.ROOT);
+        if (!List.of("help", "status", "categories").contains(command) && !controller.isOwner(player.getUUID())) {
+            return error("Операция недоступна.");
+        }
+        Result privateResult = EditionOperations.execute(command, controller, player, words);
+        if (privateResult != null) return privateResult;
         return switch (command) {
             case "help" -> help(words);
             case "start" -> start(controller, words);
             case "stop" -> stop(controller, words);
+            case "shutdown" -> shutdown(controller, player, words);
             case "radius" -> radius(controller, words);
             case "block" -> category(controller, words, true);
             case "unblock" -> category(controller, words, false);
@@ -40,7 +46,8 @@ public final class ConsoleCommandEngine {
         if (words.length > 2) return error("Синтаксис: /help [команда]");
         if (words.length == 2) return switch (words[1].toLowerCase(Locale.ROOT)) {
             case "start" -> ok("/start - запросить запуск поля.");
-            case "stop" -> ok("/stop - немедленно остановить поле.");
+            case "stop" -> ok("/stop - немедленно остановить поле и все связанные ретрансляторы.");
+            case "shutdown" -> ok("/shutdown - остановить сеть и подготовить комплекс к разборке (только владелец).");
             case "radius" -> ok("/radius <1..maxRadius> - установить радиус в блоках.");
             case "block" -> ok("/block <категория> - включить подавление категории.");
             case "unblock" -> ok("/unblock <категория> - выключить подавление категории.");
@@ -53,6 +60,7 @@ public final class ConsoleCommandEngine {
         return ok(List.of(
                 "Доступные команды:",
                 "/start, /stop - управление полем.",
+                "/shutdown - обслуживание и безопасный перенос комплекса.",
                 "/radius <число> - задать радиус.",
                 "/block <категория>, /unblock <категория> - правила подавления.",
                 "/categories - категории; /status [параметр] - параметры поля.",
@@ -71,7 +79,14 @@ public final class ConsoleCommandEngine {
     private static Result stop(GeneratorBlockEntity controller, String[] words) {
         if (words.length != 1) return error("Синтаксис: /stop");
         controller.setRequestedActive(false);
-        return ok("Поле остановлено.");
+        return ok("Поле и связанные ретрансляторы остановлены.");
+    }
+
+    private static Result shutdown(GeneratorBlockEntity controller, ServerPlayer player, String[] words) {
+        if (words.length != 1) return error("Синтаксис: /shutdown");
+        if (!controller.isOwner(player.getUUID())) return error("Подготовить комплекс к разборке может только владелец.");
+        controller.shutdownForMaintenance();
+        return ok("Сеть остановлена. Режим обслуживания: Shift + ПКМ монтажным ключом снимает блоки для переноса.");
     }
 
     private static Result radius(GeneratorBlockEntity controller, String[] words) {
@@ -115,10 +130,11 @@ public final class ConsoleCommandEngine {
         if (words.length > 2) return error("Синтаксис: /status [field|energy|radius|relays|categories]");
         int relays = DomeNetworkRegistry.relaysFor(level, controller).size();
         int activeRelays = (int) DomeNetworkRegistry.relaysFor(level, controller).stream().filter(DomeNetworkRegistry.RelayView::active).count();
-        int cost = controller.hasCompressor() ? 0 : controller.energyCostPerTick();
+        int cost = controller.energyCostPerTick();
         String field = "Поле: " + (controller.isDomeActive() ? "активно" : "неактивно") + "; запрос: " + (controller.requestedActive() ? "включено" : "выключено") + ".";
-        String structure = "Конструкция: " + (controller.isStructureReady() ? "готова" : "не собрана") + "; компрессор: " + (controller.hasCompressor() ? "обнаружен" : "нет") + ".";
-        String energy = "Энергия: " + controller.energyStored() + " / " + controller.energyCapacity() + " FE; расход: " + cost + " FE/т.";
+        String structure = "Конструкция: " + (controller.isStructureReady() ? "готова" : "не собрана") + ".";
+        structure += " Обслуживание: " + (controller.isMaintenanceMode() ? "включено" : "выключено") + ".";
+        String energy = "Энергия: " + controller.energyStored() + " / " + controller.energyCapacity() + " FE; номинальная нагрузка: " + cost + " FE/т.";
         String radius = "Радиус: " + controller.radius() + " / " + AntiMagickConfig.MAX_RADIUS.get() + " блоков.";
         String relayStatus = "Ретрансляторы: " + activeRelays + " / " + relays + ".";
         String categories = "Активных категорий: " + controller.profileIds().size() + ".";

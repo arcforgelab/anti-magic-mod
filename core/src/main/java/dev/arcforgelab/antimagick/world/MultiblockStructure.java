@@ -1,6 +1,7 @@
 package dev.arcforgelab.antimagick.world;
 
 import dev.arcforgelab.antimagick.registry.ModBlocks;
+import dev.arcforgelab.antimagick.runtime.BlockOwnership;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -29,6 +30,16 @@ public final class MultiblockStructure {
             controller.clearStructure();
             return false;
         }
+        if (controller.ownerId() != null) {
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+                if (x == 0 && y == 0 && z == 0) continue;
+                var placer = BlockOwnership.ownerOf(level, center.offset(x, y, z));
+                if (placer != null && !placer.equals(controller.ownerId())) {
+                    controller.clearStructure();
+                    return false;
+                }
+            }
+        }
         controller.bindStructure(center);
         CONTROLLERS.computeIfAbsent(level, ignored -> new HashMap<>()).put(center.immutable(), controller);
         return true;
@@ -44,10 +55,19 @@ public final class MultiblockStructure {
         if (center == null) return;
         GeneratorBlockEntity controller = CONTROLLERS.getOrDefault(level, Map.of()).remove(center);
         if (controller != null) {
-            controller.emergencyShutdown(breaker);
+            if (controller.isDomeActive()) controller.emergencyShutdown(breaker);
             controller.clearStructure();
         }
         unform(level, center);
+    }
+
+    public static GeneratorBlockEntity controllerForPart(ServerLevel level, BlockPos pos) {
+        for (Map.Entry<BlockPos, GeneratorBlockEntity> entry : CONTROLLERS.getOrDefault(level, Map.of()).entrySet()) {
+            BlockPos center = entry.getKey();
+            if (Math.abs(pos.getX() - center.getX()) <= 1 && Math.abs(pos.getY() - center.getY()) <= 1
+                    && Math.abs(pos.getZ() - center.getZ()) <= 1 && !pos.equals(center)) return entry.getValue();
+        }
+        return null;
     }
 
     public static boolean isComplete(ServerLevel level, BlockPos center) {

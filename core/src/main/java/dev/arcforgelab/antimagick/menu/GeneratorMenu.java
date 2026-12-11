@@ -4,12 +4,14 @@ import dev.arcforgelab.antimagick.api.SuppressionProfile;
 import dev.arcforgelab.antimagick.api.SuppressionProfileRegistry;
 import dev.arcforgelab.antimagick.registry.ModMenus;
 import dev.arcforgelab.antimagick.world.GeneratorBlockEntity;
+import dev.arcforgelab.antimagick.network.PanelNetwork;
 import java.util.List;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerPlayer;
 
 /** The profile mask follows the registry's deterministic resource-location order. */
 public final class GeneratorMenu extends AbstractContainerMenu {
@@ -17,11 +19,14 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     public static final int RADIUS_UP = 2;
     public static final int TOGGLE_RUN = 3;
     public static final int PROFILE_BASE = 100;
-    private final int[] clientData = new int[6];
+    private final int[] clientData = new int[7];
     private GeneratorBlockEntity generator;
+    private final ServerPlayer viewer;
+    private long lastSnapshotTick = Long.MIN_VALUE;
 
     public GeneratorMenu(int containerId, Inventory inventory) {
         super(ModMenus.GENERATOR.get(), containerId);
+        viewer = inventory.player instanceof ServerPlayer player ? player : null;
         for (int index = 0; index < clientData.length; index++) {
             final int dataIndex = index;
             addDataSlot(new DataSlot() {
@@ -36,11 +41,12 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     private int serverValue(int index) {
         return switch (index) {
             case 0 -> generator.radius();
-            case 1 -> generator.energyStored();
+            case 1 -> generator.energyStored() & 0xFFFF;
             case 2 -> generator.isDomeActive() ? 1 : 0;
             case 3 -> profileMask();
             case 4 -> generator.isStructureReady() ? 1 : 0;
-            case 5 -> generator.canStart() ? 1 : 0;
+            case 5 -> generator.canBootPanel() ? 1 : 0;
+            case 6 -> generator.energyStored() >>> 16;
             default -> 0;
         };
     }
@@ -53,16 +59,27 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     }
 
     public int radius() { return clientData[0]; }
-    public int energy() { return clientData[1]; }
+    public int energy() { return generator == null ? (clientData[6] & 0xFFFF) << 16 | clientData[1] & 0xFFFF : generator.energyStored(); }
     public boolean active() { return clientData[2] != 0; }
     public boolean formed() { return clientData[4] != 0; }
     public boolean canStart() { return clientData[5] != 0; }
     public List<SuppressionProfile> profiles() { return SuppressionProfileRegistry.profiles(); }
     public boolean enabled(SuppressionProfile profile) { int index = profiles().indexOf(profile); return index >= 0 && index < 31 && (clientData[3] & (1 << index)) != 0; }
 
+    @Override public void broadcastChanges() {
+        super.broadcastChanges();
+        if (generator == null || viewer == null || viewer.containerMenu != this || !stillValid(viewer)
+                || generator.getLevel() != viewer.level()) return;
+        long now = viewer.serverLevel().getGameTime();
+        if (lastSnapshotTick == Long.MIN_VALUE || now < lastSnapshotTick || now - lastSnapshotTick >= 20) {
+            lastSnapshotTick = now;
+            PanelNetwork.sendSnapshot(viewer, generator);
+        }
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (generator == null || !generator.isAuthorized(player)) return false;
+        if (generator == null || !generator.isAuthorized(player) || !generator.isOwner(player.getUUID())) return false;
         if (id == RADIUS_DOWN) generator.setRadius(generator.radius() - 16);
         else if (id == RADIUS_UP) generator.setRadius(generator.radius() + 16);
         else if (id == TOGGLE_RUN) generator.toggleRequestedActive();

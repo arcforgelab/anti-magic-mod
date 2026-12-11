@@ -1,89 +1,19 @@
-image: eclipse-temurin:21-jdk
-
-stages:
-  - verify
-  - release
-
+# GitHub Actions owns tags and publication. Mirrors verify the same distribution.
+image: eclipse-temurin:21-jdk-noble
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-ci"
-
 cache:
   key: "gradle-$CI_COMMIT_REF_SLUG"
   paths:
     - .gradle-ci/caches/
-    - .gradle-ci/notifications/
-    - .gradle/wrapper/
-
-build:
-  stage: verify
+    - .gradle-ci/wrapper/
+verify:
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq python3
   script:
-    - chmod +x gradlew
-    - ./gradlew --no-daemon clean buildAll
+    - scripts/verify.sh
   artifacts:
     expire_in: 14 days
     paths:
-      - core/build/libs/*.jar
-      - addons/**/build/libs/*.jar
-
-publish-release:
-  stage: release
-  needs:
-    - job: build
-      artifacts: true
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+.*$/'
-  before_script:
-    - apt-get update -qq
-    - apt-get install -y -qq curl
-  script:
-    - export CORE_JAR="$(find core/build/libs -maxdepth 1 -name 'antimagick-*.jar' -print -quit)"
-    - test -n "$CORE_JAR"
-    - export VERSION="${CI_COMMIT_TAG#v}"
-    - |
-      if [ -n "${GITHUB_TOKEN:-}" ]; then
-        release="$(curl --fail-with-body -sS -X POST \
-          -H "Authorization: Bearer $GITHUB_TOKEN" \
-          -H 'Accept: application/vnd.github+json' \
-          https://api.github.com/repos/arcforgelab/anti-magic-mod/releases \
-          -d "{\"tag_name\":\"$CI_COMMIT_TAG\",\"name\":\"Anti Magick $VERSION\",\"generate_release_notes\":true}" \
-          || curl --fail-with-body -sS \
-          -H "Authorization: Bearer $GITHUB_TOKEN" \
-          -H 'Accept: application/vnd.github+json' \
-          "https://api.github.com/repos/arcforgelab/anti-magic-mod/releases/tags/$CI_COMMIT_TAG")"
-        upload_url="$(printf '%s' "$release" | sed -n 's/.*"upload_url":"\([^"]*\)".*/\1/p' | sed 's/{?name,label}//')"
-        test -n "$upload_url"
-        find core/build/libs addons -path '*/build/libs/*.jar' -type f -print | while read -r jar; do
-          curl --fail-with-body -sS -X POST \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H 'Accept: application/vnd.github+json' \
-            -H 'Content-Type: application/java-archive' \
-            --data-binary "@$jar" \
-            "$upload_url?name=$(basename "$jar")"
-        done
-      else
-        echo 'GITHUB_TOKEN is not set; GitHub release skipped.'
-      fi
-    - |
-      if [ -n "${MODRINTH_TOKEN:-}" ] && [ -n "${MODRINTH_PROJECT_ID:-}" ]; then
-        cat > /tmp/modrinth-version.json <<EOF
-      {"name":"Anti Magick $VERSION","version_number":"$VERSION","changelog":"See CHANGELOG.md","dependencies":[],"game_versions":["1.21.1"],"version_type":"release","loaders":["neoforge"],"featured":true,"project_id":"$MODRINTH_PROJECT_ID"}
-      EOF
-        curl --fail-with-body -sS -X POST https://api.modrinth.com/v2/version \
-          -H "Authorization: $MODRINTH_TOKEN" \
-          -F 'data=@/tmp/modrinth-version.json;type=application/json' \
-          -F "file=@$CORE_JAR;type=application/java-archive"
-      else
-        echo 'MODRINTH_TOKEN or MODRINTH_PROJECT_ID is not set; Modrinth upload skipped.'
-      fi
-    - |
-      if [ -n "${CURSEFORGE_TOKEN:-}" ] && [ -n "${CURSEFORGE_PROJECT_ID:-}" ]; then
-        cat > /tmp/curseforge-metadata.json <<EOF
-      {"changelog":"See CHANGELOG.md","changelogType":"markdown","displayName":"Anti Magick $VERSION","releaseType":"release","gameVersions":["1.21.1","NeoForge"]}
-      EOF
-        curl --fail-with-body -sS -X POST "https://minecraft.curseforge.com/api/projects/$CURSEFORGE_PROJECT_ID/upload-file" \
-          -H "X-Api-Token: $CURSEFORGE_TOKEN" \
-          -F 'metadata=@/tmp/curseforge-metadata.json;type=application/json' \
-          -F "file=@$CORE_JAR;type=application/java-archive"
-      else
-        echo 'CURSEFORGE_TOKEN or CURSEFORGE_PROJECT_ID is not set; CurseForge upload skipped.'
-      fi
+      - build/release/

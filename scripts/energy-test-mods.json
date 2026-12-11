@@ -1,0 +1,60 @@
+{
+  "neo_version": "21.1.268",
+  "files": [
+    {
+      "filename": "BuildCraft-Community-Edition-8.0.25+1.21.1+neoforge.jar",
+      "sha512": "23dd1453086f8bf01ddf66f2f8b6808f6dabd68fb5e34df4fbf91e618ec982de5e50cbabcfaee78e4872d45cd1ff7c845967c354b665c99d2a1ce665367143bb",
+      "url": "https://cdn.modrinth.com/data/z3Aj5eOl/versions/RpAafDOQ/BuildCraft-Community-Edition-8.0.25%2B1.21.1%2Bneoforge.jar"
+    },
+    {
+      "filename": "FluxNetworks-1.21.1-8.0.0.jar",
+      "sha512": "24c3ecae0e49a4e8fa9ca9cf3f99af36d185f95970249f414c8feb2f18fc2e5b3ad2700e17714c1bc5ebadf440de5dbc98fd4113a85fb9364aa2c5922a8366bf",
+      "url": "https://edge.forgecdn.net/files/6089/446/FluxNetworks-1.21.1-8.0.0.jar"
+    },
+    {
+      "filename": "Mekanism-1.21.1-10.7.19.85.jar",
+      "sha512": "66745825330a98f3e4a5ea3a44aff8b00870f715c144edc38dd2f61b4240589600b58ae89efac3b54dbb5aa430b1059dac1a28fd71cac5cc9002bbeb5ba3f22b",
+      "url": "https://cdn.modrinth.com/data/Ce6I4WUE/versions/5KzzycBT/Mekanism-1.21.1-10.7.19.85.jar"
+    },
+    {
+      "filename": "Modern-Industrialization-2.5.11.jar",
+      "sha512": "bc76a314d26278c1e77292c883f342cf3d9dfcefc03378addf0a560de434caa99d6b1f11608cbc2e6b99d217902dc39a2f4dc829bfc5e7ab9d556ef938be9cd6",
+      "url": "https://cdn.modrinth.com/data/Gov5Dboq/versions/hN58r67E/Modern-Industrialization-2.5.11.jar"
+    },
+    {
+      "filename": "appliedenergistics2-19.2.18.jar",
+      "sha512": "39bc4cf733a4321631e2637a1a6dfd3527135fdac1b572534e6fd1f9eab7a6dd92d56c5fa066263c95149c9b20cabdd1fd3dff80bea515381b1d2d754cad26c3",
+      "url": "https://cdn.modrinth.com/data/XxWD5pD3/versions/KDnFUmMm/appliedenergistics2-19.2.18.jar"
+    },
+    {
+      "filename": "configuration-neoforge-1.21.1-3.1.1.jar",
+      "sha512": "46306da16d19fc187e077a37b57ec1fdf2821b63bbdff8d652fcb33c391d2afd79d9f7be72178adb9476170353d7450ab9ee048c7d880e8abbc3481df2eca025",
+      "url": "https://cdn.modrinth.com/data/3WjjSM5O/versions/6Mztfq1u/configuration-neoforge-1.21.1-3.1.1.jar"
+    },
+    {
+      "filename": "electrodynamics-1.21.1-1.1.0.jar",
+      "sha512": "39d38f90966c38d929388c34427c2133f587858b2b3c4b8b0bd3e3a8b652fec51cfac96f5ca41ee598bebd7bb0a10102d8aeb4fde6ddef90f78370ec6da99e96",
+      "url": "https://cdn.modrinth.com/data/xmhmr70o/versions/PIMi40Ga/electrodynamics-1.21.1-1.1.0.jar"
+    },
+    {
+      "filename": "gtceu-1.21.1-8.0.0-SNAPSHOT+20261211-203633-e1b18a9.jar",
+      "sha512": "90971104fc6a521dfdea2629dd8fe08d20cc840e90e6cb4a6737bc9512f5284b4c1b961912d25300d42c427910e08d003c880a231978cb8963a7ce0033c6aea2",
+      "url": "https://github.com/GregTechCEu/GregTech-Modern/releases/download/latest-1.21/gtceu-1.21.1-8.0.0-SNAPSHOT%2B20261211-203633-e1b18a9.jar"
+    },
+    {
+      "filename": "guideme-21.1.20.jar",
+      "sha512": "5e87550a56f97a23996b4c2e06a067a985f9dbbb3a79dd07a302fab275ff24637ed875e50eeafce030dd828799d323e50d86cc2509d53011069c895886a1cbdb",
+      "url": "https://cdn.modrinth.com/data/Ck4E7v7R/versions/mUlgxNj8/guideme-21.1.20.jar"
+    },
+    {
+      "filename": "industrialcraft2-modern-0.1.31.jar",
+      "sha512": "81a818ac9cd72c5da8746b5250e82a3c8ebab92f6b8284214390688dc0ecf3637b874880a8b6cd8e5a2dd2dc385d2d517034eef66579ab17a29cd70381399b9a",
+      "url": "https://github.com/EugeneHeisst/industrialcraft-port/releases/download/v0.1.31/industrialcraft2-modern-0.1.31.jar"
+    },
+    {
+      "filename": "voltaic-1.21.1-1.2.0.jar",
+      "sha512": "37b383efd6deb29fc5ca3df4b65475c5c06a087effce5e5da7e0adb226460a1f92e52bc77cbf182bb2a5f94f94e6dd19de12d137a40a93178138d1a3adf61af2",
+      "url": "https://cdn.modrinth.com/data/kzF5itx6/versions/ZqPGf1oJ/voltaic-1.21.1-1.2.0.jar"
+    }
+  ]
+}

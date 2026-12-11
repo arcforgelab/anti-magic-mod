@@ -1,1 +1,7 @@
-{"parent":"minecraft:block/cube_all","render_type":"minecraft:translucent","textures":{"all":"minecraft:block/tinted_glass"}}
+{
+  "parent": "minecraft:block/cube_all",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "antimagick:block/observation_glass"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "dev.arcforgelab.antimagick.ironsspells.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractSpellMixin",
+    "CurioBaseItemMixin",
+    "CurioTickMixin",
+    "FrostwardRingMixin",
+    "IronsServerPlayerEventsMixin",
+    "LivingEntityAttributeMixin",
+    "MagicMobCastingMixin",
+    "PortalManagerMixin",
+    "WickedBoneRingMixin"
+  ]
+}

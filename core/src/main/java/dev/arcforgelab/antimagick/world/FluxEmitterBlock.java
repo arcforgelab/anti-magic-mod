@@ -13,7 +13,7 @@ public final class FluxEmitterBlock extends MultiblockPartBlock {
     @Override protected MapCodec<? extends FluxEmitterBlock> codec() { return CODEC; }
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        return defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) { builder.add(ModBlockProperties.FORMED, FACING); }
 }

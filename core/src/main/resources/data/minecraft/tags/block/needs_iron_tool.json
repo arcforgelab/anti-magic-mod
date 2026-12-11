@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "antimagick:generator",
+    "antimagick:containment_frame",
+    "antimagick:flux_emitter",
+    "antimagick:observation_glass",
+    "antimagick:field_compressor",
+    "antimagick:relay"
+  ]
+}

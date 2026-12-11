@@ -21,10 +21,10 @@ When the corresponding Anti Magick categories are enabled inside an active field
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - Ars Nouveau
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -39,8 +39,10 @@ This add-on does nothing when its categories are disabled.
 
 ## Version
 
-- File: `antimagick_ars_nouveau-0.1.2.jar`
-- Title: `Anti Magick: Ars Nouveau 0.1.2`
+Tested with Ars Nouveau 5.14.0 on NeoForge 21.1.268.
+
+- File: `antimagick_ars_nouveau-0.2.0.jar`
+- Title: `Anti Magick: Ars Nouveau 0.2.0`
 - Required dependencies: `Anti Magick`, `Ars Nouveau`
 - Changelog:
 

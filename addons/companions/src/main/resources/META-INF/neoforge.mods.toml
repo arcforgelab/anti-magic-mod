@@ -6,13 +6,14 @@ license="${mod_license}"
 modId="${addon_id}"
 version="${mod_version}"
 displayName="${addon_name}"
+logoFile="icon.png"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
 [[dependencies.antimagick_companions]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 

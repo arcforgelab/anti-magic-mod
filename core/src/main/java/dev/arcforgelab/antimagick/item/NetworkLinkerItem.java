@@ -33,7 +33,7 @@ public final class NetworkLinkerItem extends Item {
         }
         if (context.getLevel().getBlockEntity(pos) instanceof RelayBlockEntity relay) {
             BlockPos generatorPos = SELECTED_GENERATORS.get(player.getUUID());
-            if (generatorPos != null && context.getLevel().getBlockEntity(generatorPos) instanceof GeneratorBlockEntity generator && generator.isOwner(player.getUUID()) && relay.linkTo(generator)) {
+            if (generatorPos != null && context.getLevel().getBlockEntity(generatorPos) instanceof GeneratorBlockEntity generator && generator.isOwner(player.getUUID()) && relay.canManage(player) && relay.linkTo(generator)) {
                 player.displayClientMessage(Component.translatable("message.antimagick.linked"), true);
                 return InteractionResult.SUCCESS;
             }

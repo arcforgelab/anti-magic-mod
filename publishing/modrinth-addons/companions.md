@@ -21,10 +21,10 @@ When enabled inside an active field, this add-on suppresses modded weapon abilit
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - Companions
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -37,8 +37,10 @@ When enabled inside an active field, this add-on suppresses modded weapon abilit
 
 ## Version
 
-- File: `antimagick_companions-0.1.2.jar`
-- Title: `Anti Magick: Companions 0.1.2`
+Tested with Companions 1.3.9 on NeoForge 21.1.268.
+
+- File: `antimagick_companions-0.2.0.jar`
+- Title: `Anti Magick: Companions 0.2.0`
 - Required dependencies: `Anti Magick`, `Companions`
 - Changelog:
 

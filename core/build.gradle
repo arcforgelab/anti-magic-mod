@@ -23,6 +23,18 @@ dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
 }
 
+// In-world regression tests use disposable data under build/, separate from play worlds.
+runs {
+    gameTestServer {
+        modSource sourceSets.main
+        modSource sourceSets.test
+        workingDirectory layout.buildDirectory.dir('gametest').get().asFile
+        systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        systemProperty 'neoforge.enableGameTest', 'true'
+        systemProperty 'neoforge.gameTestServer', 'true'
+    }
+}
+
 tasks.named('processResources', ProcessResources) {
     def replaceProperties = [
             mod_id: mod_id,
@@ -36,5 +48,48 @@ tasks.named('processResources', ProcessResources) {
     inputs.properties(replaceProperties)
     filesMatching('META-INF/neoforge.mods.toml') {
         expand(replaceProperties)
+    }
+}
+
+// Isolated visual fixtures use the actual Minecraft renderer, never the published mod JAR.
+sourceSets {
+    visualqa {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+runs {
+    visualQaClient {
+        configureFromTypeWithName false
+        runType 'client'
+        modSource sourceSets.main
+        modSource sourceSets.visualqa
+        workingDirectory rootProject.layout.buildDirectory.dir('qa/visual/game').get().asFile
+        systemProperty 'antimagick.visualqa', 'true'
+        systemProperty 'antimagick.visualqa.root', rootProject.layout.buildDirectory.dir('qa/visual').get().asFile.absolutePath
+        programArguments '--username', 'VisualQA', '--width', '854', '--height', '480'
+    }
+}
+
+// Public is the safe default; private code is absent from the public compile inputs.
+def edition = providers.gradleProperty('edition').getOrElse('public')
+if (!(edition in ['public', 'private-server'])) {
+    throw new GradleException('edition must be public or private-server')
+}
+def editionSource = edition == 'private-server' ? 'privateServer' : 'public'
+if (!file("src/${editionSource}/java").isDirectory()) throw new GradleException("Missing source set: ${editionSource}")
+sourceSets.main.java.srcDir("src/${editionSource}/java")
+sourceSets.test.java.srcDir("src/${editionSource}Test/java")
+tasks.named('jar', Jar) {
+    archiveClassifier = edition
+    manifest.attributes('AntiMagick-Edition': edition)
+}
+
+// Opt-in compatibility matrix. Third-party JARs stay under build/ and are never packaged.
+if (providers.gradleProperty('energyIntegrationTests').getOrElse('false').toBoolean()) {
+    dependencies { runtimeOnly fileTree(dir: 'build/energy-test-mods', include: '*.jar') }
+    sourceSets.test.java.srcDir('src/energyIntegrationTest/java')
+    runs.gameTestServer {
+        workingDirectory layout.buildDirectory.dir('energy-gametest').get().asFile
     }
 }

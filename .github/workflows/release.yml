@@ -1,0 +1,118 @@
+name: Verify and release
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+      wiki: ${{ steps.version.outputs.wiki }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - name: Check release and wiki changes
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          [[ $GITHUB_REF == refs/heads/main && $GITHUB_EVENT_NAME != pull_request ]] || exit 0
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            echo publish=true >> "$GITHUB_OUTPUT"
+            echo wiki=true >> "$GITHUB_OUTPUT"
+          elif git cat-file -e "$BEFORE^{commit}"; then
+            previous=$(git show "$BEFORE:gradle.properties" | sed -n 's/^mod_version=//p')
+            if [[ $previous != "$version" ]]; then
+              [[ -n $previous && $(printf '%s\n' "$previous" "$version" | sort -V | tail -1) == "$version" ]]
+              echo publish=true >> "$GITHUB_OUTPUT"
+            fi
+            if ! git diff --quiet "$BEFORE" HEAD -- wiki; then echo wiki=true >> "$GITHUB_OUTPUT"; fi
+          fi
+      - run: scripts/verify.sh
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: public-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/release/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: verify
+    if: github.repository == 'arcforgelab/anti-magic-mod' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-anti-magick
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          merge-multiple: true
+          path: build/release
+      - run: cd build/release && sha256sum -c SHA256SUMS
+      - name: Verify draft and publish GitHub release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish.py --github
+      - name: Publish Core to CurseForge
+        if: steps.release.outputs.created == 'true' && vars.CURSEFORGE_PROJECT_ID != ''
+        uses: Kira-NT/mc-publish@995edadc13559a8b28d0b7e6571229f067ec7659 # v3.3.0
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: build/release/antimagick-${{ env.VERSION }}-public.jar
+          name: Anti Magick ${{ env.VERSION }}
+          version: ${{ env.VERSION }}
+          version-type: release
+          changelog-file: docs/releases/${{ env.VERSION }}.md
+          loaders: neoforge
+          game-versions: 1.21.1
+      - name: Publish configured Modrinth projects
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MR_IRON: ${{ vars.MR_IRON }}
+          MR_ORIGINS: ${{ vars.MR_ORIGINS }}
+          MR_CC: ${{ vars.MR_CC }}
+          MR_ETHEROLOGY: ${{ vars.MR_ETHEROLOGY }}
+        run: |
+          if [[ -n "$MODRINTH_TOKEN" ]]; then
+            python3 scripts/publish.py --modrinth
+          else
+            echo "::notice::Modrinth publishing disabled"
+          fi
+
+  wiki:
+    needs: verify
+    if: github.repository == 'arcforgelab/anti-magic-mod' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.wiki == 'true'
+    uses: ./.github/workflows/publish-wiki.yml
+    secrets:
+      WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}

@@ -5,6 +5,7 @@ license="${mod_license}"
 modId="${addon_id}"
 version="${mod_version}"
 displayName="${addon_name}"
+logoFile="icon.png"
 authors="${mod_authors}"
 description='''${mod_description}'''
 [[mixins]]
@@ -12,7 +13,7 @@ config="antimagick_deeperdarker.mixins.json"
 [[dependencies.antimagick_deeperdarker]]
 modId="antimagick"
 type="required"
-versionRange="[${mod_version},)"
+versionRange="${core_version_range}"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.antimagick_deeperdarker]]

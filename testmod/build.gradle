@@ -1,13 +1,38 @@
 plugins {
     id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.0.192'
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+def fixture = providers.gradleProperty('compatTest').get()
+if (!(fixture in ['origins', 'legacy', 'extra', 'neo'])) throw new GradleException('Unknown test configuration')
+def game = layout.buildDirectory.dir("compat/${fixture}").get().asFile
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    compileOnly fileTree(dir: new File(game, 'mods'), include: '*.jar')
+}
+tasks.named('processResources') { from('../core/src/test/resources/data/antimagick') { into 'data/antimagick_test' } }
+runs {
+    gameTestServer {
+        modSource sourceSets.main
+        workingDirectory game
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'antimagick_test'
+        systemProperty 'neoforge.enableGameTest', 'true'
+        systemProperty 'neoforge.gameTestServer', 'true'
+        systemProperty 'antimagick.fixture', fixture
+    }
+    server {
+        modSource sourceSets.main
+        workingDirectory layout.buildDirectory.dir("dedicated/${fixture}").get().asFile
+        programArguments '--nogui'
+    }
+    client {
+        modSource sourceSets.main
+        workingDirectory layout.buildDirectory.dir("client/${fixture}").get().asFile
+        programArguments '--username', 'FieldCheck', '--width', '960', '--height', '540', '--quickPlayMultiplayer', '127.0.0.1:25576'
     }
 }
 
-dependencies {
-    compileOnly project(':core')
-}
+// Only the isolated developer runs opt in to the multiplayer synchronization probe.
+runs.server.systemProperty 'antimagick.checkSession', 'true'
+runs.client.systemProperty 'antimagick.checkSession', 'true'

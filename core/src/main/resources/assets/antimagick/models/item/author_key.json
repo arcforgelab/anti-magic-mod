@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/tripwire_hook" }
+  "textures": {
+    "layer0": "antimagick:item/author_key"
+  }
 }

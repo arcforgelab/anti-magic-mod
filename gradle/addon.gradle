@@ -1,3 +1,5 @@
+version = addon_version
+
 base {
     archivesName = addon_id
 }
@@ -24,7 +26,8 @@ tasks.named('processResources', ProcessResources) {
             addon_id: addon_id,
             addon_name: addon_name,
             mod_license: mod_license,
-            mod_version: mod_version,
+            mod_version: project.version,
+            core_version_range: addon_core_version_range,
             mod_authors: mod_authors,
             mod_description: addon_description,
             neo_version: neo_version,
@@ -34,5 +37,15 @@ tasks.named('processResources', ProcessResources) {
     inputs.properties(replaceProperties)
     filesMatching('META-INF/neoforge.mods.toml') {
         expand(replaceProperties)
+    }
+}
+
+// Keep the in-game list and the distribution pages on the same artwork.
+def iconName = ['aether': 'the-aether', 'avm-staff': 'staff-mod',
+                'bomd': 'bosses-of-mass-destruction', 'deeperdarker': 'deeper-and-darker',
+                'twilightforest': 'the-twilight-forest'].getOrDefault(project.name, project.name)
+tasks.named('processResources', ProcessResources) {
+    from(rootProject.file("publishing/modrinth-addons/icons/${iconName}.png")) {
+        rename { 'icon.png' }
     }
 }

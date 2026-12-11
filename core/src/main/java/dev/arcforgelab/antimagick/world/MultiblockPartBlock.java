@@ -1,5 +1,6 @@
 package dev.arcforgelab.antimagick.world;
 
+import dev.arcforgelab.antimagick.runtime.BlockOwnership;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +18,10 @@ public abstract class MultiblockPartBlock extends Block {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level instanceof ServerLevel serverLevel) MultiblockStructure.tryFormAround(serverLevel, pos);
+        if (level instanceof ServerLevel serverLevel) {
+            if (placer instanceof Player player) BlockOwnership.recordPlacement(serverLevel, pos, player);
+            MultiblockStructure.tryFormAround(serverLevel, pos);
+        }
     }
 
     @Override
@@ -33,6 +37,7 @@ public abstract class MultiblockPartBlock extends Block {
         if (level instanceof ServerLevel serverLevel && state.getValue(ModBlockProperties.FORMED) && !state.is(newState.getBlock())) {
             MultiblockStructure.breakPart(serverLevel, pos, null);
         }
+        if (level instanceof ServerLevel serverLevel && !state.is(newState.getBlock())) BlockOwnership.release(serverLevel, pos);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

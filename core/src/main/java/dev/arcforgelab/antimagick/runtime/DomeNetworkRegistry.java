@@ -25,6 +25,11 @@ public final class DomeNetworkRegistry {
     private static final int CELL_SIZE = 128;
     private static final WeakHashMap<ServerLevel, LevelIndex> LEVELS = new WeakHashMap<>();
 
+    /** A server config reload can change the allowed profiles without moving any entity. */
+    public static synchronized void invalidateProfiles() {
+        LEVELS.values().forEach(LevelIndex::bumpRevision);
+    }
+
     public static synchronized void add(ServerLevel level, DomeNode node) {
         LevelIndex index = LEVELS.computeIfAbsent(level, ignored -> new LevelIndex());
         index.nodes.add(node);
@@ -74,7 +79,9 @@ public final class DomeNetworkRegistry {
                 .filter(RelayBlockEntity.class::isInstance)
                 .map(RelayBlockEntity.class::cast)
                 .filter(relay -> relay.isLinkedTo(generator))
-                .map(relay -> new RelayView(relay.getBlockPos(), relay.radius(), relay.isDomeActive()))
+                .sorted(java.util.Comparator.comparingLong(relay -> relay.getBlockPos().asLong()))
+                .map(relay -> new RelayView(relay.getBlockPos(), relay.radius(), relay.isDomeActive(),
+                        relay.customName(), relay.operationalStatus(), relay.energyStored()))
                 .toList();
     }
 
@@ -101,6 +108,7 @@ public final class DomeNetworkRegistry {
             }
         }
 
+        profiles.removeIf(id -> !dev.arcforgelab.antimagick.config.AntiMagickConfig.integrationEnabled(id.getNamespace()));
         return profiles.isEmpty() ? Set.of() : Set.copyOf(profiles);
     }
 
@@ -153,6 +161,8 @@ public final class DomeNetworkRegistry {
     }
 
     private record EntityCache(long position, long revision, Set<ResourceLocation> profiles) {}
-    public record RelayView(BlockPos position, int radius, boolean active) {}
+    public record RelayView(BlockPos position, int radius, boolean active, String name, String status, int energy) {
+        public RelayView(BlockPos position, int radius, boolean active) { this(position, radius, active, "", active ? "active" : "inactive", 0); }
+    }
     private DomeNetworkRegistry() {}
 }

@@ -21,10 +21,10 @@ When enabled inside an active field, the add-on suppresses selected supernatural
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - Bosses of Mass Destruction
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -37,8 +37,10 @@ When enabled inside an active field, the add-on suppresses selected supernatural
 
 ## Version
 
-- File: `antimagick_bomd-0.1.2.jar`
-- Title: `Anti Magick: Bosses of Mass Destruction 0.1.2`
+Tested with Bosses of Mass Destruction 1.3.3 on NeoForge 21.1.268.
+
+- File: `antimagick_bomd-0.2.0.jar`
+- Title: `Anti Magick: Bosses of Mass Destruction 0.2.0`
 - Required dependencies: `Anti Magick`, `Bosses of Mass Destruction`
 - Changelog:
 

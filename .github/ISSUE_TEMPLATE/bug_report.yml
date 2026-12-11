@@ -9,16 +9,29 @@ body:
     id: version
     attributes:
       label: Anti Magick version
-      placeholder: 0.1.0
+      placeholder: 0.2.0
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: Minecraft and NeoForge versions
-      placeholder: Minecraft 1.21.1, NeoForge 21.1.x
+      placeholder: Minecraft 1.21.1, NeoForge 21.1.268
     validations:
       required: true
+  - type: input
+    id: addons
+    attributes:
+      label: Installed Anti Magick add-ons and target mod versions
+      placeholder: "antimagick_irons_spells 0.2.0, Iron’s Spells 3.16.4, Curios 9.6.1"
+  - type: dropdown
+    id: instance
+    attributes:
+      label: Where did this happen?
+      options:
+        - Singleplayer
+        - Dedicated server
+        - Both
   - type: textarea
     id: steps
     attributes:
@@ -36,4 +49,4 @@ body:
     id: logs
     attributes:
       label: Relevant log excerpt
-      description: Attach a log file if the report includes a crash.
+      description: Remove addresses, access tokens and credentials before sharing a log.

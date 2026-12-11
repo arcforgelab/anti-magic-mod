@@ -9,11 +9,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Rejects client requests for NeoOrigins active powers before they are queued on the server. */
+/** Rejects client requests for NeoOrigins active powers on the game thread. */
 @Mixin(targets = "com.cyberday1.neoorigins.network.NeoOriginsNetwork", remap = false)
 abstract class NeoOriginsNetworkMixin {
     @Redirect(
-            method = "handleActivatePower",
+            method = {"handleActivatePower", "handleActivatePowerByKey"},
+            require = 2,
             at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/network/handling/IPayloadContext;enqueueWork(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;"),
             remap = false
     )
@@ -40,10 +41,9 @@ abstract class NeoOriginsNetworkMixin {
     }
 
     private static CompletableFuture<?> enqueueIfAllowed(IPayloadContext context, Runnable work) {
-        if (context.player() instanceof ServerPlayer player
-                && SuppressionQueries.isProfileActive(player, AntiMagickNeoOrigins.ACTIVE_POWERS)) {
-            return CompletableFuture.completedFuture(null);
-        }
-        return context.enqueueWork(work);
+        return context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)
+                    || !SuppressionQueries.isProfileActive(player, AntiMagickNeoOrigins.ACTIVE_POWERS)) work.run();
+        });
     }
 }

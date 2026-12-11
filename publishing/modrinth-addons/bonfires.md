@@ -21,10 +21,10 @@ When its category is enabled inside an active field, this add-on blocks travel r
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - Bonfires
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Category
@@ -38,8 +38,10 @@ This add-on does nothing when its category is disabled.
 
 ## Version
 
-- File: `antimagick_bonfires-0.1.2.jar`
-- Title: `Anti Magick: Bonfires 0.1.2`
+Tested with Bonfires 1.2.20b on NeoForge 21.1.268.
+
+- File: `antimagick_bonfires-0.2.0.jar`
+- Title: `Anti Magick: Bonfires 0.2.0`
 - Required dependencies: `Anti Magick`, `Bonfires`
 - Changelog:
 

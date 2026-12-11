@@ -16,3 +16,20 @@ tasks.register('buildAll') {
     description = 'Builds the Core mod and every official add-on.'
     dependsOn subprojects.collect { it.tasks.matching { task -> task.name == 'build' } }
 }
+
+subprojects {
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+
+tasks.register('packageRelease', Exec) {
+    dependsOn 'buildAll'
+    doFirst {
+        if (providers.gradleProperty('edition').getOrElse('public') != 'public') {
+            throw new GradleException('Release packaging requires the public edition')
+        }
+    }
+    commandLine 'python3', 'scripts/package.py'
+}

@@ -21,10 +21,10 @@ When enabled inside an active field, this add-on blocks Twilight Forest portal t
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - The Twilight Forest
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -39,8 +39,10 @@ When enabled inside an active field, this add-on blocks Twilight Forest portal t
 
 ## Version
 
-- File: `antimagick_twilightforest-0.1.2.jar`
-- Title: `Anti Magick: The Twilight Forest 0.1.2`
+Tested with The Twilight Forest 4.8.3345 on NeoForge 21.1.268.
+
+- File: `antimagick_twilightforest-0.2.0.jar`
+- Title: `Anti Magick: The Twilight Forest 0.2.0`
 - Required dependencies: `Anti Magick`, `The Twilight Forest`
 - Changelog:
 

@@ -39,3 +39,13 @@ tasks.named('processResources', ProcessResources) {
         expand(replaceProperties)
     }
 }
+
+// Keep the in-game list and the distribution pages on the same artwork.
+def iconName = ['aether': 'the-aether', 'avm-staff': 'staff-mod',
+                'bomd': 'bosses-of-mass-destruction', 'deeperdarker': 'deeper-and-darker',
+                'twilightforest': 'the-twilight-forest'].getOrDefault(project.name, project.name)
+tasks.named('processResources', ProcessResources) {
+    from(rootProject.file("publishing/modrinth-addons/icons/${iconName}.png")) {
+        rename { 'icon.png' }
+    }
+}

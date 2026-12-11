@@ -21,11 +21,11 @@ Seven independent categories suppress player and mob spells, magic equipment bon
 
 ## Requirements
 
-- Anti Magick Core
-- Iron's Spells 'n Spellbooks 3.16.2 or newer compatible release
+- Anti Magick Core 0.2.0
+- Iron's Spells 'n Spellbooks 3.16.4
 - The target mod's normal dependencies, including Curios API and GeckoLib
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -45,8 +45,10 @@ Seven independent categories suppress player and mob spells, magic equipment bon
 
 ## Version
 
-- File: `antimagick_irons_spells-0.1.2.jar`
-- Title: `Anti Magick: Iron's Spells 'n Spellbooks 0.1.2`
+Tested with Iron's Spells ’n Spellbooks 3.16.4 on NeoForge 21.1.268.
+
+- File: `antimagick_irons_spells-0.2.0.jar`
+- Title: `Anti Magick: Iron's Spells 'n Spellbooks 0.2.0`
 - Required dependencies: `Anti Magick`, `Iron's Spells 'n Spellbooks`
 - Changelog:
 

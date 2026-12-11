@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.1.3
+## 0.2.0
+
+[Installation, migration and tested mod versions](docs/releases/0.2.0.md)
+
+- Added separate Iron's Spells, CC: Tweaked and Origins integrations, updated NeoOrigins active powers and added per-integration server controls.
+- Added a verified public release inventory, game tests against real add-on JARs and automated releases.
+- Added dedicated textures for observation glass and the author key, plus in-game artwork for every add-on.
+
+### Controller and network
 
 - Reduced held block size and made standalone flux emitters face the player on placement.
 - Replaced dark observation glass with clear glass and added a synchronized animated core with converging beams, rotating energy rings and sparks.

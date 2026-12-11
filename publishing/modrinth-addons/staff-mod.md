@@ -21,10 +21,10 @@ When enabled inside an active field, this add-on suppresses staff abilities, spa
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - Staff Mod
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -37,8 +37,10 @@ When enabled inside an active field, this add-on suppresses staff abilities, spa
 
 ## Version
 
-- File: `antimagick_avm_staff-0.1.2.jar`
-- Title: `Anti Magick: Staff Mod 0.1.2`
+Tested with Staff Mod 1.0.0-beta.1 on NeoForge 21.1.268.
+
+- File: `antimagick_avm_staff-0.2.0.jar`
+- Title: `Anti Magick: Staff Mod 0.2.0`
 - Required dependencies: `Anti Magick`, `Staff Mod`
 - Changelog:
 

@@ -12,4 +12,6 @@
 - [Диагностика](Диагностика)
 - [Настройка сервера](Настройка-сервера)
 - [Аддоны и разработка](Аддоны-и-разработка)
+- [CC: Tweaked](CC-Tweaked)
+- [Origins и NeoOrigins](Origins)
 - [Iron's Spells 'n Spellbooks](Irons-Spells-n-Spellbooks)

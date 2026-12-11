@@ -16,3 +16,6 @@ All files are PNG, `256x256`, and smaller than the Modrinth icon limit of `256 K
 | Anti Magick: Staff Mod | `staff-mod.png` |
 | Anti Magick: The Aether | `the-aether.png` |
 | Anti Magick: The Twilight Forest | `the-twilight-forest.png` |
+| Anti Magick: Iron's Spells | `irons-spells.png` |
+| Anti Magick: CC: Tweaked | `cc-tweaked.png` |
+| Anti Magick: Origins | `origins.png` |

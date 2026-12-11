@@ -21,10 +21,10 @@ When enabled inside an active field, this add-on suppresses supported wand abili
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - Etherology
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -37,8 +37,10 @@ When enabled inside an active field, this add-on suppresses supported wand abili
 
 ## Version
 
-- File: `antimagick_etherology-0.1.2.jar`
-- Title: `Anti Magick: Etherology 0.1.2`
+Tested with Etherology 1.0.0 on NeoForge 21.1.268.
+
+- File: `antimagick_etherology-0.2.0.jar`
+- Title: `Anti Magick: Etherology 0.2.0`
 - Required dependencies: `Anti Magick`, `Etherology`
 - Changelog:
 

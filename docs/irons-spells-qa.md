@@ -1,129 +1,44 @@
-# Iron's Spells integration QA
+# Iron’s Spells compatibility record
 
-Test with Minecraft 1.21.1, NeoForge 21.1.x, Anti Magick Core 0.1.3 and add-on 0.1.2,
-and Iron's Spells 'n Spellbooks 3.16.2. Install the target mod's normal runtime
-dependencies on both the client and dedicated server.
+**Anti Magick 0.2.0 · Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21**
 
-Enable the balanced profile set on a powered controller whose dome covers the test area:
+The test loader uses the public Core and add-on JARs from `build/release`. The [dependency lock](../testmod/mods.lock.json) pins Iron’s Spells 3.16.4, Iron’s Lib 2.4.0, GeckoLib 4.9.6, Curios 9.6.1 and Player Animator 2.0.4 by SHA-512.
 
-```text
-/block antimagick_irons_spells:spells
-/block antimagick_irons_spells:equipment_passives
-/block antimagick_irons_spells:artifacts
-/block antimagick_irons_spells:summons
-/block antimagick_irons_spells:portal_travel
-/start
+## Gameplay checks
+
+[FieldTests](../testmod/src/main/java/dev/arcforgelab/check/FieldTests.java) registers a short-lived field in the real server index. Each test includes an allowed control. The computer test builds a powered multiblock.
+
+| Check | Observed result |
+| --- | --- |
+| Casting | Firebolt initiation from book, scroll and imbued item sources was denied without spending mana. A cast started while allowed was canceled on the next protected tick. |
+| Mobs and effects | A natural Necromancer remained alive but could not cast. Ominous Fire Orb was rejected. Strict mode removed existing Fortify, rejected reapplication and preserved vanilla Strength. |
+| Movement and summons | Spectral Steed, Vex, Zombie, Skeleton, Polar Bear, three summoned blades, Undead Rift and Firebolt were rejected on creation and removed on entry. An ordinary thrown spear survived. |
+| Equipment | Wizard armor lost its mana bonus and kept its armor. Removing suppression restored mana without re-equipping. Speed Boots and Ice Staff retained movement and attack values. |
+| Curios | The equipped check switched off and recovered without re-equipping for 14 items, listed below. |
+| Use | The artifacts rule canceled Staff of the Nines use. Twilight Gale use remained available. |
+| Portal | A protected traveler, entrance or destination denied passage. A live entity at the entrance stayed there while the exit was protected and teleported through the same portal after release. |
+| Devices | Right-click events for Inscription Table, Scroll Forge, Arcane Anvil and Blood Cauldron were blocked. Alchemist Cauldron remained available. |
+| Autoloader | Two load and fire cycles with all seven rules enabled matched the unsuppressed timing and ammunition consumption. |
+
+Curios covered Mana, Expulsion, Lurker, Betrayer, Wicked Bone, Teleportation, Invisibility, Visibility, Fireward, Frostward, Poisonward, Concentration, Emerald Stoneplate and Affinity. The tests exercise the shared equipped check. Individual special-effect animations and every possible trigger are outside that assertion.
+
+## Dedicated session
+
+A separate development client connected to a loopback-only dedicated server with the NeoOrigins, CC: Tweaked and Iron’s test set. Iron’s completed its configuration sync. The [session probe](../testmod/src/main/java/dev/arcforgelab/check/SessionCheck.java) activated and removed a server field. The client observed both changes in the artifact state before exiting. Both Gradle processes completed successfully. No failed mixin injections or missing Anti Magick models appeared. The virtual Linux desktop lacked the optional Flite narrator library.
+
+## Reproduce
+
+Run `scripts/verify.sh` from the repository root. For a shorter pass after packaging, use the following commands.
+
+```sh
+python3 scripts/prepare-compat.py origins
+./gradlew --configure-on-demand -PcompatTest=origins :testmod:runGameTestServer
 ```
 
-## Spellcasting
+Require `All 11 required tests passed` in the log. Nine tests cover Iron’s, one covers CC peripherals and one invokes the transformed Origins or NeoOrigins hooks. The fixture directories are disposable. Keep saves and personal mod libraries elsewhere.
 
-1. Inside the dome, attempt a spell from a spellbook, scroll, weapon, and an
-   armor-imbued quick-cast slot.
-2. Confirm that no spell effect or projectile is created and no mana is spent.
-3. Start a spell outside the dome and cross its boundary before the cast ends.
-4. Confirm that the in-progress cast is canceled without adding a cooldown.
-5. Disable only `spells` and confirm that casting works again.
-6. Spawn a wizard or spellcasting boss inside the dome. Confirm that ordinary
-   movement and melee continue but spell initiation is denied.
-7. Fire a magic projectile outside the dome toward it. Confirm that the
-   projectile is discarded after crossing the boundary.
-8. Exercise the Fire Boss's direct abilities, including Ominous Fire Orb, and
-   confirm their magical entities are denied while the boss remains alive.
+For a network check, stage `neo` and copy its test JARs to the separate `mods` folders in `testmod/build/dedicated/neo` and `testmod/build/client/neo`. Use a dedicated development instance with an accepted EULA. Set `server-ip=127.0.0.1`, `server-port=25576` and use a local development login. Run `:testmod:runServer` and `:testmod:runClient` with `-PcompatTest=neo` in separate terminals. The client must report `Session check passed`. The dedicated test server shuts down after the probe.
 
-## Equipment passives
+## Scope
 
-1. Record the player's attributes without Iron's Spells equipment.
-2. Equip school armor and hold a staff outside the dome; confirm their mana,
-   spell-power, or other advertised magic bonuses are present.
-3. Enter the dome and confirm those Iron's Spells modifiers no longer affect the
-   effective attribute values.
-4. Confirm that armor points, toughness, weapon attack damage, and attack speed
-   provided as ordinary item stats remain active.
-5. Leave the dome and confirm the magic bonuses return without re-equipping.
-6. Disable only `equipment_passives` and repeat the attribute comparison.
-7. Confirm that Boots of Speed retain their ordinary movement-speed modifier.
-
-## Artifacts and Curios
-
-1. Equip attribute curios and compare mana/spell attributes outside and inside
-   the dome. Confirm only the curio contributions disappear.
-2. Test Expulsion, Lurker, Betrayer, Wicked Bone, Teleportation, Invisibility,
-   Visibility, Fireward, Frostward, Poisonward, Concentration, Emerald
-   Stoneplate, and Affinity items in their relevant scenarios.
-3. Confirm their passive effects do not proc inside the dome and return after
-   leaving it without re-equipping.
-4. Use Staff of the Nines inside the dome. Confirm its ray, magic damage,
-   particles, sound, camera shake, and recoil do not execute.
-5. Disable only `artifacts` and confirm the same items work while other enabled
-   categories remain suppressed.
-
-## Summons and natural mobs
-
-1. Attempt Spectral Steed, Vex, Zombie, Skeleton, Polar Bear, summoned weapon,
-   and Undead Rift creation inside the dome.
-2. Confirm no summon remains, then create each outside and lead/move it across
-   the boundary. Confirm it is removed on entry.
-3. Spawn each natural Iron's Spells mob inside the dome and confirm it is not
-   removed merely because `summons` is enabled.
-
-## Portal travel
-
-1. Create and connect an Iron's Spells portal outside the dome, then arrange
-   for one endpoint or the traveler to be inside the active area.
-2. Confirm `portal_travel` prevents the crossing without destroying either
-   endpoint.
-3. Disable only `portal_travel` and confirm the existing portal works again.
-
-## Arcane devices
-
-Enable `antimagick_irons_spells:arcane_devices`. Confirm Inscription Table,
-Scroll Forge, Arcane Anvil, and Blood Cauldron cannot be opened/used inside the
-dome. Confirm Alchemist Cauldron, storage, decorative blocks, and ordinary
-crafting remain usable.
-
-## Strict magic effects
-
-1. Without `magic_effects`, apply an Iron's Spells effect outside the dome and
-   enter it. Confirm the effect remains; this is the alchemy-compatible mode.
-2. Enable `antimagick_irons_spells:magic_effects`. Confirm existing Iron's
-   Spells effects are removed on entry and new ones cannot be applied.
-3. Confirm vanilla potion effects and effects from other namespaces remain.
-4. Confirm an Iron's Spells effect from an elixir is also removed and document
-   this intentional strict-mode limitation.
-
-## Mechanical item behaviour
-
-1. Load, fire, and automatically reload the Autoloader Crossbow inside the dome.
-2. Confirm that projectile consumption, reload timing, and ordinary damage match
-   the same crossbow outside the dome.
-3. Throw Twilight Gale and confirm the spear action works while its embedded
-   Volt Strike remains subject to `spells`.
-4. Confirm ordinary melee attacks still work for magic swords and staffs.
-
-Repeat all scenarios on a dedicated server with a separate client. Review both
-`latest.log` files for mixin injection failures and classloading errors.
-
-## Runtime smoke test record
-
-The 0.1.2 development build was launched on a NeoForge 21.1.214 dedicated
-server with Iron's Spells `1.21.1-3.16.2`, Curios 9.5.1, GeckoLib 4.7.5.1,
-Player Animator 2.0.1 and Iron's Lib 2.1.0. A separate development client
-loaded the same mod set, connected to the server and completed the Iron's
-Spells config sync.
-
-The following server-authoritative checks passed inside an active test dome:
-
-- an Ominous Fire Orb spell entity was removed by `spells`;
-- a newly applied Iron's Spells `fortify` effect was rejected by
-  `magic_effects`;
-- a vanilla Strength effect on the same entity remained active;
-- a natural Necromancer remained alive with `summons` enabled;
-- an existing Iron's Spells portal remained present when only `spells` applied;
-- Inscription Table registration and placement loaded without a classloading
-  or mixin failure.
-
-Both client and server logs were checked for failed mixin applications,
-injection errors and missing add-on classes; none were present. The remaining
-cast-input, Curios-equipment, portal-crossing and block-interaction cases above
-still require the corresponding player actions and should remain release
-acceptance checks.
+The automated tests cover server decisions and the multiplayer artifact payload. They do not measure every damage value, audio cue, camera effect, armor quick-cast keybinding, third-party spell or cross-dimension portal combination. Strict `magic_effects` intentionally includes effects from Iron’s elixirs. Leave it off for alchemy-friendly play.

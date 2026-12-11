@@ -21,10 +21,10 @@ When enabled inside an active field, this add-on blocks Aether portal travel and
 
 ## Requirements
 
-- Anti Magick Core
+- Anti Magick Core 0.2.0
 - The Aether
 - Minecraft Java Edition 1.21.1
-- NeoForge 21.1.x
+- NeoForge 21.1.268
 - Required on both client and server
 
 ## Categories
@@ -37,8 +37,10 @@ When enabled inside an active field, this add-on blocks Aether portal travel and
 
 ## Version
 
-- File: `antimagick_aether-0.1.2.jar`
-- Title: `Anti Magick: The Aether 0.1.2`
+Tested with The Aether 1.5.10 on NeoForge 21.1.268.
+
+- File: `antimagick_aether-0.2.0.jar`
+- Title: `Anti Magick: The Aether 0.2.0`
 - Required dependencies: `Anti Magick`, `The Aether`
 - Changelog:
 

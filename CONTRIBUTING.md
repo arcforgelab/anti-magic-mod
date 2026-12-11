@@ -4,14 +4,14 @@
 
 - Confirm the issue occurs with the latest release.
 - Include the Minecraft version, NeoForge version, Anti Magick version, and relevant modpack mods.
-- Attach `latest.log` or `debug.log` for crashes and networking problems.
+- Remove secrets and addresses from `latest.log` or `debug.log` before sharing it for crashes and networking problems.
 
 ## Development Setup
 
-Use Java 21 and the included Gradle wrapper:
+Use Java 21, Python 3.11+ and the included Gradle wrapper.
 
 ```bash
-./gradlew --no-daemon build
+scripts/verify.sh
 ```
 
 Keep changes focused. Add a reproduction scenario for suppression behaviour and explain whether it affects client, dedicated server, or both.
@@ -19,7 +19,7 @@ Keep changes focused. Add a reproduction scenario for suppression behaviour and 
 ## Pull Requests
 
 - Branch from `main`.
-- Run `./gradlew --no-daemon build` before opening the pull request.
+- Run `scripts/verify.sh` before opening the pull request.
 - Update `CHANGELOG.md` for user-visible behaviour.
 - Do not include generated `build/`, `run/`, or local IDE files.
 

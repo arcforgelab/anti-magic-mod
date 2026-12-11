@@ -91,13 +91,12 @@ AE2 поддерживает двусторонний обмен именно с
 Она скачивается только в `core/build/energy-test-mods`, отдельно от игровых инстансов.
 Проверялись Mekanism 10.7.19.85, Modern Industrialization 2.5.11, Grand Power 3.0.0,
 AE2 19.2.18, Voltaic 1.2.0, Electrodynamics 1.1.0, Flux Networks 8.0.0,
-IC2 Modern 0.1.31, BuildCraft CE 8.0.25 и GregTech 8.0.0-SNAPSHOT `5e9817b`.
-Именно эта матрица требует NeoForge 21.1.256 из-за требований выбранных сторонних JAR.
-Основные сборки Core по-прежнему собираются с исходной NeoForge 21.1.214.
+IC2 Modern 0.1.31, BuildCraft CE 8.0.25 и GregTech 8.0.0-SNAPSHOT `e1b18a9`.
+Выпуск 0.2.0 и эта матрица проверены на NeoForge 21.1.268.
 
 ```sh
 python3 scripts/fetch-energy-test-mods.py
-./gradlew :core:runGameTestServer -Pedition=public -Pneo_version=21.1.256 -PenergyIntegrationTests=true
+./gradlew :core:runGameTestServer -Pedition=public -PenergyIntegrationTests=true
 ```
 
 Результат подтверждается строкой `All N required tests passed`, а не только успешным

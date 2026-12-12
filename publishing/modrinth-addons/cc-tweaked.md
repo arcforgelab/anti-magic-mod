@@ -1,6 +1,6 @@
 # Anti Magick for CC: Tweaked
 
-Suggested slug `anti-magick-cc-tweaked` · [Project icon](icons/cc-tweaked.png)
+Suggested slug `anti-magick-cc-tweaked` · [In-game icon](icons/cc-tweaked.png)
 
 ## Summary
 

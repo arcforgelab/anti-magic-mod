@@ -1,6 +1,6 @@
 # Anti Magick for Origins
 
-Suggested slug `anti-magick-origins` · [Project icon](icons/origins.png)
+Suggested slug `anti-magick-origins` · [In-game icon](icons/origins.png)
 
 ## Summary
 

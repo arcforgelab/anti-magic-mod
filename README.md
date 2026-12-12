@@ -1,3 +1,5 @@
+<a href="publishing/modrinth-addons/icons/README.md"><img align="right" src="icon.png" alt="View all 14 Anti Magick mod icons" width="96" height="96"></a>
+
 # Anti Magick
 
 Build a powered field around a base, arena or workshop. Choose which abilities stop at the boundary. For example, block teleportation into an arena while keeping potions, armor and machines in use.

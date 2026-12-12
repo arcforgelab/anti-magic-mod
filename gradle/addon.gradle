@@ -40,7 +40,7 @@ tasks.named('processResources', ProcessResources) {
     }
 }
 
-// Keep the in-game list and the distribution pages on the same artwork.
+// Match the add-on's Blender render to the logoFile used by NeoForge.
 def iconName = ['aether': 'the-aether', 'avm-staff': 'staff-mod',
                 'bomd': 'bosses-of-mass-destruction', 'deeperdarker': 'deeper-and-darker',
                 'twilightforest': 'the-twilight-forest'].getOrDefault(project.name, project.name)

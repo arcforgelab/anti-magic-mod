@@ -1,0 +1,38 @@
+name: Publish new Modrinth add-ons
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository == 'arcforgelab/anti-magic-mod' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: publish-anti-magick
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the published release without rebuilding it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "refs/tags/v$version" "$GITHUB_SHA"
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir build/release
+      - name: Verify the GitHub release and publish only the four new integrations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_READ_TOKEN: ${{ secrets.MODRINTH_READ_TOKEN }}
+          MR_IRON: ${{ vars.MR_IRON }}
+          MR_CC: ${{ vars.MR_CC }}
+          MR_ORIGINS: ${{ vars.MR_ORIGINS }}
+          MR_ETHEROLOGY: ${{ vars.MR_ETHEROLOGY }}
+        run: python3 scripts/publish.py --modrinth-addons

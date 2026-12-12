@@ -34,3 +34,9 @@ Store tokens in Actions secrets. Use repository variables for project IDs. Keep 
 | CurseForge | Set `CURSEFORGE_PROJECT_ID` and `CURSEFORGE_TOKEN` together for Core. Upload runs once on new GitHub publication. A retry skips this step to avoid duplicate uploads. Inspect CurseForge before any recovery. |
 
 The workflow does not create project listings or publish mod dependencies. The public distribution contains one Core, 13 separate optional modules and `SHA256SUMS`.
+
+### First publication of new add-ons
+
+After creating the project pages, set the four `MR_*` variables above to their project IDs. Run **Publish new Modrinth add-ons** from `main` to publish Iron’s Spells, CC: Tweaked, Origins and Etherology from the existing GitHub release. The workflow checks the tag, release notes, artifact inventory and file hashes. It has read-only GitHub access. Reruns verify previously uploaded files and skip matching versions.
+
+Private drafts require read access to projects and versions during verification. The workflow can use a separate temporary `MODRINTH_READ_TOKEN` for these GET requests. Only `MODRINTH_TOKEN` creates versions. Remove the temporary secret after verification. Subsequent releases use the normal **Verify and release** workflow.

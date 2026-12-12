@@ -38,6 +38,12 @@ PROJECTS = {
     'antimagick_origins': (os.getenv('MR_ORIGINS'), 'file:origins'),
     'antimagick_etherology': (os.getenv('MR_ETHEROLOGY'), 'file:etherology')
 }
+NEW_ADDONS = {
+    'antimagick_irons_spells': ('anti-magick-irons-spells', "Iron's Spells 'n Spellbooks"),
+    'antimagick_cc_tweaked': ('anti-magick-cc-tweaked', 'CC: Tweaked'),
+    'antimagick_origins': ('anti-magick-origins', 'Origins'),
+    'antimagick_etherology': ('anti-magick-etherology', 'Etherology'),
+}
 
 def version_of(mod):
     return VERSION if mod == 'antimagick' else ADDON
@@ -49,7 +55,8 @@ def request(url, method='GET', data=None, content_type='application/json', missi
     if url.startswith(GH+'/') or url.startswith(f'https://uploads.github.com/repos/{REPO}/'):
         token = 'Bearer '+os.environ['GH_TOKEN']
     elif url.startswith(MR+'/'):
-        token = os.environ['MODRINTH_TOKEN']
+        read_token = os.getenv('MODRINTH_READ_TOKEN') if method == 'GET' else None
+        token = read_token or os.environ['MODRINTH_TOKEN']
     else:
         raise ValueError('Unknown API')
     if isinstance(data, dict):
@@ -101,14 +108,51 @@ def github(sha, notes):
         with open(os.environ['GITHUB_OUTPUT'],'a') as output:
             print('created='+str(release['draft']).lower(), file=output)
 
+def check_published_release(sha):
+    if request(GH+'/commits/main')['sha'] != sha:
+        raise ValueError('Only the current main commit can publish')
+    tag_sha = request(GH+'/git/ref/tags/'+TAG)['object']['sha']
+    release = request(GH+'/releases/tags/'+TAG)
+    if (release['draft'] or release['prerelease'] or release['tag_name'] != TAG or
+            release['target_commitish'] != tag_sha or release['body'].strip() != NOTES.read_text().strip()):
+        raise ValueError('Release or tag mismatch')
+    assets = {a['name']:a['digest'] for a in release['assets'] if a['state'] == 'uploaded'}
+    actual = {f.name:'sha256:'+hashlib.sha256(f.read_bytes()).hexdigest() for f in DIST.iterdir()}
+    if len(release['assets']) != len(actual) or assets != actual:
+        raise ValueError('Downloaded files do not match the published release')
+    print('Verified', TAG, 'at', tag_sha, 'against', len(actual), 'GitHub release assets')
+
+def check_addon_projects():
+    ids = [project for project,_ in PROJECTS.values() if project]
+    if len(ids) != len(set(ids)):
+        raise ValueError('Duplicate Modrinth project ID')
+    for mod,(slug,_) in NEW_ADDONS.items():
+        project = PROJECTS[mod][0]
+        if not project:
+            raise ValueError('Missing Modrinth project for '+mod)
+        record = request(MR+'/project/'+project)
+        # Modrinth infers the type from the first uploaded file.
+        if record['id'] != project or record['slug'] != slug:
+            raise ValueError('Unexpected Modrinth project for '+mod)
+
 def metadata(mod, notes):
     project, target = PROJECTS[mod]
     dependencies = []
     if target:
         dependencies.append(dict(project_id=CORE,dependency_type='required'))
-        key = 'file_name' if target.startswith('file:') else 'project_id'
-        dependencies.append({key:target.removeprefix('file:'),'dependency_type':'required'})
-    return dict(project_id=project,name=f'Anti Magick {version_of(mod)} · {mod}',version_number=version_of(mod),
+        if mod == 'antimagick_origins':
+            # Either implementation satisfies the same mod ID. Never install both.
+            dependencies.extend(dict(project_id=id_,dependency_type='optional') for id_ in ('QaMa6tXQ','LL8MjxJr'))
+            notes = 'Choose **one** of [Origins (NeoForge)](https://modrinth.com/mod/origins-neoforge) or [Origins Legacy: NeoForged](https://modrinth.com/mod/origins-legacy-neoforged). One is required.\n\n'+notes
+        elif mod == 'antimagick_etherology':
+            notes = 'Requires **Etherology for NeoForge** (mod ID `etherology`, version 1.0.0 or later). The Fabric project with the same name is a different mod.\n\n'+notes
+        else:
+            key = 'file_name' if target.startswith('file:') else 'project_id'
+            dependencies.append({key:target.removeprefix('file:'),'dependency_type':'required'})
+    name = f'Anti Magick {version_of(mod)} · {mod}'
+    if mod in NEW_ADDONS:
+        name = f'Anti Magick: {NEW_ADDONS[mod][1]} {version_of(mod)}'
+    return dict(project_id=project,name=name,version_number=version_of(mod),
                 game_versions=['1.21.1'],loaders=['neoforge'],version_type='release',featured=True,
                 file_parts=['file'],primary_file='file',changelog=notes,dependencies=dependencies)
 
@@ -133,12 +177,19 @@ def modrinth(mod, jar, notes):
     if (record['project_id'] != project or record['version_number'] != version_of(mod) or
             [file['hashes']['sha512'] for file in record['files']] != [sha]):
         raise ValueError(f'Conflicting Modrinth version for {mod}')
+    if mod in NEW_ADDONS:
+        expected = {(dep['project_id'],dep['dependency_type']) for dep in meta['dependencies']}
+        actual = {(dep.get('project_id'),dep['dependency_type']) for dep in record['dependencies']}
+        if (record['game_versions'] != meta['game_versions'] or record['loaders'] != meta['loaders'] or
+                record['version_type'] != meta['version_type'] or record['files'][0]['filename'] != jar.name or
+                not record['files'][0]['primary'] or expected != actual):
+            raise ValueError(f'Unexpected Modrinth metadata for {mod}')
     print('Verified',mod,record['id'])
 
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
-    for name in ('plan','github','modrinth'):
+    for name in ('plan','github','modrinth','modrinth-addons'):
         mode.add_argument('--'+name,action='store_true')
     args = parser.parse_args()
     subprocess.run(['python3',str(ROOT/'scripts/package.py'),'--check'],check=True)
@@ -148,11 +199,16 @@ def main():
     for project,_ in PROJECTS.values():
         if project and not re.fullmatch('[a-zA-Z0-9]{8}',project):
             raise ValueError('Expected a Modrinth project ID')
-    if args.github or args.modrinth:
+    if args.github or args.modrinth or args.modrinth_addons:
         if os.environ.get('GITHUB_REPOSITORY') != REPO or os.environ.get('GITHUB_REF') != 'refs/heads/main':
             raise ValueError('Publish only from the upstream main workflow')
         if args.github:
             github(os.environ['GITHUB_SHA'],notes)
+        elif args.modrinth_addons:
+            check_published_release(os.environ['GITHUB_SHA'])
+            check_addon_projects()
+            for mod in NEW_ADDONS:
+                modrinth(mod,files()[mod],notes)
         else:
             for mod,jar in files().items():
                 modrinth(mod,jar,notes)

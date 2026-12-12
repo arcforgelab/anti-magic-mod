@@ -83,6 +83,73 @@ class DistributionTests(unittest.TestCase):
                 publish.modrinth(slug,publish.files()[slug],'notes')
             self.assertEqual(http.call_count,1)
 
+    def test_existing_release_requires_original_tag_and_hashes(self):
+        release = dict(draft=False,prerelease=False,tag_name=publish.TAG,target_commitish='tag',
+                       body=publish.NOTES.read_text(),assets=[
+                           dict(name=f.name,state='uploaded',digest='sha256:'+hashlib.sha256(f.read_bytes()).hexdigest())
+                           for f in publish.DIST.iterdir()])
+        def verify():
+            with patch.object(publish,'request',side_effect=[{'sha':'later'}, {'object':{'sha':'tag'}}, release]):
+                publish.check_published_release('later')
+        verify()
+        release['target_commitish']='later'
+        with self.assertRaisesRegex(ValueError,'tag mismatch'):
+            verify()
+        release['target_commitish']='tag'
+        release['assets'][0]['digest']='changed'
+        with self.assertRaisesRegex(ValueError,'published release'):
+            verify()
+
+    def test_modrinth_draft_read_token_is_not_used_for_uploads(self):
+        with patch.dict(os.environ,{'MODRINTH_READ_TOKEN':'read','MODRINTH_TOKEN':'upload'}), \
+                patch.object(publish,'urlopen') as http:
+            http.return_value.__enter__.return_value.read.return_value=b'{}'
+            publish.request(publish.MR+'/project/aaaa0001')
+            publish.request(publish.MR+'/version','POST',b'payload')
+            self.assertEqual([c.args[0].get_header('Authorization') for c in http.call_args_list],
+                             ['read','upload'])
+
+    def test_draft_upload_and_retry(self):
+        mod='antimagick_cc_tweaked'
+        jar=publish.files()[mod]
+        with patch.dict(publish.PROJECTS,{mod:('aaaa0001','gu7yAYhd')}):
+            record=dict(publish.metadata(mod,'notes'),id='test',files=[dict(
+                filename=jar.name,primary=True,hashes={'sha512':hashlib.sha512(jar.read_bytes()).hexdigest()})])
+            with patch.object(publish,'request',side_effect=[[],{'id':'test'},record,[record]]) as http:
+                publish.modrinth(mod,jar,'notes')
+                publish.modrinth(mod,jar,'notes')
+                self.assertEqual(http.call_count,4)
+                self.assertEqual(http.call_args_list[1].args[:2],(publish.MR+'/version','POST'))
+                self.assertIn(jar.read_bytes(),http.call_args_list[1].args[2])
+            record['dependencies'].append(dict(project_id='wrongmod',dependency_type='required'))
+            with patch.object(publish,'request',return_value=[record]) as http:
+                with self.assertRaisesRegex(ValueError,'metadata'):
+                    publish.modrinth(mod,jar,'notes')
+                self.assertEqual(http.call_count,1)
+
+    def test_new_modrinth_projects_and_optional_targets(self):
+        configured = {mod:(f'aaaa000{i}',publish.PROJECTS[mod][1]) for i,mod in enumerate(publish.NEW_ADDONS)}
+        with patch.dict(publish.PROJECTS,configured):
+            projects = {p:publish.NEW_ADDONS[m][0] for m,(p,_) in configured.items()}
+            def lookup(url):
+                key = url.rsplit('/',1)[1]
+                return dict(id=key,slug=projects[key])
+            with patch.object(publish,'request',side_effect=lookup):
+                publish.check_addon_projects()
+                projects['aaaa0000']='wrong-project'
+                with self.assertRaisesRegex(ValueError,'Unexpected Modrinth project'):
+                    publish.check_addon_projects()
+            for mod in configured:
+                deps=publish.metadata(mod,'notes')['dependencies']
+                self.assertEqual(deps[0],dict(project_id=publish.CORE,dependency_type='required'))
+                if mod=='antimagick_origins':
+                    self.assertEqual({d['project_id'] for d in deps[1:] if d['dependency_type']=='optional'},
+                                     {'QaMa6tXQ','LL8MjxJr'})
+                elif mod=='antimagick_etherology':
+                    self.assertEqual(len(deps),1)
+                else:
+                    self.assertEqual(deps[1]['project_id'],publish.PROJECTS[mod][1])
+
 
 if __name__ == '__main__':
     unittest.main()

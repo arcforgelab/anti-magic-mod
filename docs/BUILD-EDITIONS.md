@@ -29,7 +29,7 @@ Store tokens in Actions secrets. Use repository variables for project IDs. Keep 
 | Destination | Configuration and limits |
 | --- | --- |
 | GitHub Releases | Uses the built-in per-job token. The repository must allow the release job to write contents. |
-| GitHub Wiki | Initialize the wiki once and configure the `WIKI_TOKEN` secret with access to the wiki repository. Changed pages sync after checks. Existing unrelated pages remain. |
+| GitHub Wiki | Initialize the wiki once. After verification, changes to `wiki/` or its publishing workflow sync using the job's temporary GitHub token with `contents: write`. The job verifies the remote commit and every tracked page, preserving unrelated pages. No personal token is required. |
 | Modrinth | `MODRINTH_TOKEN` enables the ten known projects. Optional project IDs are `MR_IRON`, `MR_CC`, `MR_ORIGINS` and `MR_ETHEROLOGY`. An existing version must match the SHA-512 of the local JAR. Origins implementations are alternatives. |
 | CurseForge | Set `CURSEFORGE_PROJECT_ID` and `CURSEFORGE_TOKEN` together for Core. Upload runs once on new GitHub publication. A retry skips this step to avoid duplicate uploads. Inspect CurseForge before any recovery. |
 

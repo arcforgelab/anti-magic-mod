@@ -45,7 +45,9 @@ jobs:
               [[ -n $previous && $(printf '%s\n' "$previous" "$version" | sort -V | tail -1) == "$version" ]]
               echo publish=true >> "$GITHUB_OUTPUT"
             fi
-            if ! git diff --quiet "$BEFORE" HEAD -- wiki; then echo wiki=true >> "$GITHUB_OUTPUT"; fi
+            if ! git diff --quiet "$BEFORE" HEAD -- wiki .github/workflows/publish-wiki.yml; then
+              echo wiki=true >> "$GITHUB_OUTPUT"
+            fi
           fi
       - run: scripts/verify.sh
       - id: upload
@@ -113,6 +115,6 @@ jobs:
   wiki:
     needs: verify
     if: github.repository == 'arcforgelab/anti-magic-mod' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.wiki == 'true'
+    permissions:
+      contents: write
     uses: ./.github/workflows/publish-wiki.yml
-    secrets:
-      WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
